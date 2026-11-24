@@ -1,0 +1,18 @@
+# dependencies and build output
+node_modules/
+dist/
+.angular/
+coverage/
+
+# secrets: never commit these
+.env
+.env.*
+!.env.example
+
+# test reports
+playwright-report/
+test-results/
+
+# system and logs
+.DS_Store
+*.log

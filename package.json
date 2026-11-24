@@ -1,0 +1,8 @@
+{
+  "name": "travlog-v2",
+  "private": true,
+  "workspaces": ["shared", "api", "web"],
+  "engines": {
+    "node": ">=26"
+  }
+}
