@@ -1,12 +1,14 @@
 {
   "name": "travlog-v2",
   "private": true,
-  "workspaces": ["shared", "api"],
+  "workspaces": ["shared", "api", "web"],
   "engines": {
     "node": ">=26"
   },
   "scripts": {
     "dev:api": "npm run dev -w api",
+    "dev:web": "npm start -w web",
+    "build:web": "npm run build -w web",
     "test": "npm run test --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present"
   }

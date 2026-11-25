@@ -1,0 +1,21 @@
+:root {
+  --tl-bg: #f2f2f7;
+  --tl-card: #ffffff;
+  --tl-text: #1c1c1e;
+  --tl-muted: #8e8e93;
+  --tl-accent: #007aff;
+  --tl-danger: #ff3b30;
+  --tl-ok: #34c759;
+  --tl-separator: rgba(60, 60, 67, 0.12);
+}
+
+* { box-sizing: border-box; }
+
+html, body { margin: 0; height: 100%; }
+
+body {
+  background: var(--tl-bg);
+  color: var(--tl-text);
+  font: 15px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
