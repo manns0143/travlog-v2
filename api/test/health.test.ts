@@ -6,7 +6,13 @@ import { createApp } from '../src/app.ts';
 import { connectDb, disconnectDb } from '../src/db.ts';
 
 const ORIGIN = 'http://localhost:4200';
-const app = createApp({ allowedOrigins: [ORIGIN], version: 'test' });
+const app = createApp({
+  allowedOrigins: [ORIGIN],
+  version: 'test',
+  verifyToken: async () => {
+    throw new Error('not used in these tests');
+  },
+});
 
 describe('GET /health', () => {
   let mongo: MongoMemoryServer;

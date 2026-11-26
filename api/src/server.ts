@@ -2,8 +2,13 @@ import { config } from './config.ts';
 import { logger } from './logger.ts';
 import { connectDb, disconnectDb } from './db.ts';
 import { createApp } from './app.ts';
+import { createFirebaseVerifier } from './auth/firebase-verifier.ts';
 
-const app = createApp({ allowedOrigins: config.allowedOrigins, version: config.version });
+const app = createApp({
+  allowedOrigins: config.allowedOrigins,
+  version: config.version,
+  verifyToken: createFirebaseVerifier(config.firebaseProjectId),
+});
 
 // Open the port first so the host sees us as "up" quickly; /health says "degraded" until the DB connects.
 const server = app.listen(config.port, (err?: Error) => {

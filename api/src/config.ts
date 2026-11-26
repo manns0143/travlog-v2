@@ -7,6 +7,7 @@ function required(name: string): string {
 export const config = {
   port: Number(process.env.PORT ?? 3000),
   mongoUri: required('MONGODB_URI'),
+  firebaseProjectId: required('FIREBASE_PROJECT_ID'),
   allowedOrigins: (process.env.ALLOWED_ORIGINS ?? 'http://localhost:4200')
     .split(',')
     .map((origin) => origin.trim())
