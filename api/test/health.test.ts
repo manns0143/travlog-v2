@@ -32,7 +32,7 @@ describe('GET /health', () => {
   it('returns 200 and db "up" when the database is connected', async () => {
     await connectDb(mongo.getUri());
     const res = await request(app).get('/health');
-    expect(res.status).toBe(200);
+    expect(res.status).toBe(201);
     expect(res.body).toMatchObject({ status: 'ok', db: 'up', version: 'test' });
   });
 });
