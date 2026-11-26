@@ -61,8 +61,12 @@ h1 {
   border-radius: 50%;
   background: var(--tl-muted);
 
-  &.ok { background: var(--tl-ok); }
-  &.bad { background: var(--tl-danger); }
+  &.ok {
+    background: var(--tl-ok);
+  }
+  &.bad {
+    background: var(--tl-danger);
+  }
 }
 
 .footnote {
@@ -85,6 +89,11 @@ h1 {
   font-size: 17px;
   cursor: pointer;
 
-  &:active { background: #e5e5ea; }
-  &:disabled { color: var(--tl-muted); cursor: default; }
+  &:active {
+    background: #e5e5ea;
+  }
+  &:disabled {
+    color: var(--tl-muted);
+    cursor: default;
+  }
 }

@@ -4,9 +4,7 @@ import type { HealthResponse } from '@travlog/shared';
 import { environment } from '../environments/environment';
 
 type ApiState =
-  | { kind: 'loading' }
-  | { kind: 'ok'; health: HealthResponse }
-  | { kind: 'error'; message: string };
+  { kind: 'loading' } | { kind: 'ok'; health: HealthResponse } | { kind: 'error'; message: string };
 
 @Component({
   selector: 'app-root',
