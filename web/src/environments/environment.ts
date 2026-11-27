@@ -1,4 +1,7 @@
-// Production (used by `ng build`). Real Render URL is set in Task 7.
+import { firebaseConfig } from './firebase.config';
+
+// Production (used by `ng build`).
 export const environment = {
   apiUrl: 'https://travlog-api.onrender.com',
+  firebase: firebaseConfig,
 };
