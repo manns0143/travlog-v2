@@ -1,0 +1,44 @@
+.back {
+  display: inline-block;
+  margin: 8px 0 4px;
+  color: var(--tl-accent);
+  text-decoration: none;
+}
+
+.identity {
+  margin-top: 16px;
+
+  .row {
+    justify-content: flex-start;
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+}
+
+.avatar.big {
+  width: 60px;
+  height: 60px;
+  flex: none;
+  font-size: 24px;
+}
+
+.who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+
+  strong {
+    font-size: 20px;
+    font-weight: 600;
+  }
+
+  .muted {
+    font-size: 15px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+.sign-out {
+  margin-top: 28px;
+}

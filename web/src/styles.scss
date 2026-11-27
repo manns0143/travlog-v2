@@ -6,6 +6,7 @@
   --tl-accent: #007aff;
   --tl-danger: #ff3b30;
   --tl-ok: #34c759;
+  --tl-fill: #e5e5ea;
   --tl-separator: rgba(60, 60, 67, 0.12);
 }
 
@@ -16,14 +17,14 @@
 html,
 body {
   margin: 0;
-  height: 100%;
+  min-height: 100%;
 }
 
 body {
   background: var(--tl-bg);
   color: var(--tl-text);
   font:
-    15px/1.4 -apple-system,
+    17px/1.3 -apple-system,
     BlinkMacSystemFont,
     'SF Pro Text',
     system-ui,
@@ -31,4 +32,168 @@ body {
     Roboto,
     sans-serif;
   -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+img {
+  display: block;
+}
+
+/* ---------- Layout ---------- */
+
+.screen {
+  max-width: 520px;
+  margin: 0 auto;
+  padding: calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 32px);
+}
+
+.large-title {
+  margin: 0;
+  font-size: 34px;
+  line-height: 41px;
+  font-weight: 700;
+  letter-spacing: 0.37px;
+}
+
+.muted {
+  color: var(--tl-muted);
+}
+
+.danger {
+  color: var(--tl-danger);
+}
+
+.section-label {
+  margin: 28px 16px 6px;
+  font-size: 13px;
+  text-transform: uppercase;
+  color: var(--tl-muted);
+}
+
+.footnote {
+  margin: 8px 16px 0;
+  font-size: 13px;
+  color: var(--tl-muted);
+}
+
+/* ---------- Grouped list (iOS Settings style) ---------- */
+
+.group {
+  background: var(--tl-card);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0 16px;
+}
+
+.row + .row::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 16px;
+  right: 0;
+  height: 0.5px;
+  background: var(--tl-separator);
+}
+
+.row .value {
+  color: var(--tl-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.row input,
+.row select {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--tl-muted);
+  font-size: 17px;
+  text-align: right;
+  text-align-last: right;
+  outline: none;
+  appearance: none;
+}
+
+.row select {
+  cursor: pointer;
+}
+
+.row-button {
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--tl-accent);
+  font-size: 17px;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+
+  &.danger {
+    color: var(--tl-danger);
+  }
+}
+
+/* ---------- Buttons ---------- */
+
+.button-primary {
+  display: block;
+  width: 100%;
+  height: 50px;
+  margin-top: 24px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--tl-accent);
+  color: #fff;
+  font-size: 17px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:active:not(:disabled) {
+    opacity: 0.8;
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+}
+
+/* ---------- Avatar ---------- */
+
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--tl-fill);
+  color: var(--tl-muted);
+  font-weight: 600;
+  text-decoration: none;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
 }

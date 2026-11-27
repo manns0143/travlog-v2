@@ -1,51 +1,7 @@
-@let s = state();
-<main class="screen">
-  <h1>Travlog</h1>
-  <p class="subtitle">v2 · setup check</p>
+<router-outlet />
 
-  <p class="section-label">Server</p>
-  <section class="card">
-    @if (s.kind === 'loading') {
-      <div class="row"><span>API</span><span class="value">Checking…</span></div>
-    } @else if (s.kind === 'error') {
-      <div class="row">
-        <span>API</span>
-        <span class="value"><span class="dot bad"></span>{{ s.message }}</span>
-      </div>
-    } @else {
-      <div class="row">
-        <span>API</span>
-        <span class="value">
-          <span
-            class="dot"
-            [class.ok]="s.health.status === 'ok'"
-            [class.bad]="s.health.status !== 'ok'"
-          ></span
-          >{{ s.health.status }}
-        </span>
-      </div>
-      <div class="row">
-        <span>Database</span>
-        <span class="value">
-          <span
-            class="dot"
-            [class.ok]="s.health.db === 'up'"
-            [class.bad]="s.health.db !== 'up'"
-          ></span
-          >{{ s.health.db }}
-        </span>
-      </div>
-      <div class="row">
-        <span>Version</span><span class="value">{{ s.health.version }}</span>
-      </div>
-      <div class="row">
-        <span>Uptime</span><span class="value">{{ s.health.uptimeSec }} s</span>
-      </div>
-    }
-  </section>
-  <p class="footnote">{{ apiUrl }}</p>
-
-  <button class="button" type="button" (click)="check()" [disabled]="s.kind === 'loading'">
-    Check again
-  </button>
-</main>
+@if (navigating()) {
+  <div class="loading" role="status" aria-label="Loading">
+    <span class="spinner"></span>
+  </div>
+}

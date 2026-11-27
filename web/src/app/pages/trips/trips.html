@@ -1,0 +1,19 @@
+<main class="screen">
+  <header class="nav">
+    <h1 class="large-title">Trips</h1>
+    <a class="avatar" routerLink="/profile" aria-label="Profile">
+      @if (me()?.photoUrl; as photo) {
+        <img [src]="photo" alt="" referrerpolicy="no-referrer" />
+      } @else {
+        <span>{{ initial() }}</span>
+      }
+    </a>
+  </header>
+
+  <section class="empty">
+    <h2>No trips yet</h2>
+    <p class="muted">Your trips, and the countries you’ve visited, will show up here.</p>
+    <button class="button-primary" type="button" disabled>New trip</button>
+    <p class="footnote">Creating trips arrives in the next update.</p>
+  </section>
+</main>

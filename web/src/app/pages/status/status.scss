@@ -1,0 +1,27 @@
+.back {
+  display: inline-block;
+  margin: 8px 0 4px;
+  color: var(--tl-accent);
+  text-decoration: none;
+}
+
+.dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--tl-muted);
+
+  &.ok {
+    background: var(--tl-ok);
+  }
+
+  &.bad {
+    background: var(--tl-danger);
+  }
+}
+
+.url {
+  word-break: break-all;
+}

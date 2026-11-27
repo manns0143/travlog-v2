@@ -1,41 +1,36 @@
-import { Component, inject, signal } from '@angular/core';
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import type { HealthResponse } from '@travlog/shared';
-import { environment } from '../environments/environment';
-
-type ApiState =
-  { kind: 'loading' } | { kind: 'ok'; health: HealthResponse } | { kind: 'error'; message: string };
+import { Component, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import {
+  NavigationCancel,
+  NavigationEnd,
+  NavigationError,
+  NavigationStart,
+  Router,
+  RouterOutlet,
+} from '@angular/router';
+import { filter, map } from 'rxjs';
 
 @Component({
   selector: 'app-root',
+  imports: [RouterOutlet],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
 export class App {
-  private readonly http = inject(HttpClient);
+  private readonly router = inject(Router);
 
-  protected readonly apiUrl = environment.apiUrl;
-  protected readonly state = signal<ApiState>({ kind: 'loading' });
-
-  constructor() {
-    this.check();
-  }
-
-  protected check(): void {
-    this.state.set({ kind: 'loading' });
-    this.http.get<HealthResponse>(`${this.apiUrl}/health`).subscribe({
-      next: (health) => this.state.set({ kind: 'ok', health }),
-      error: (err: HttpErrorResponse) => {
-        // 503 = API is up but the database isn't; the body still has the details
-        if (err.status === 503 && err.error) {
-          this.state.set({ kind: 'ok', health: err.error as HealthResponse });
-        } else {
-          this.state.set({
-            kind: 'error',
-            message: err.status === 0 ? 'API unreachable' : `HTTP ${err.status}`,
-          });
-        }
-      },
-    });
-  }
+  /** True while the router is working out the next page (guards, lazy loading, /me). */
+  protected readonly navigating = toSignal(
+    this.router.events.pipe(
+      filter(
+        (e) =>
+          e instanceof NavigationStart ||
+          e instanceof NavigationEnd ||
+          e instanceof NavigationCancel ||
+          e instanceof NavigationError,
+      ),
+      map((e) => e instanceof NavigationStart),
+    ),
+    { initialValue: true },
+  );
 }

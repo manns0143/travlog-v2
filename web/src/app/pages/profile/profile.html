@@ -1,0 +1,65 @@
+<main class="screen">
+  <a class="back" routerLink="/">‹ Trips</a>
+  <h1 class="large-title">Profile</h1>
+
+  <div class="group identity">
+    <div class="row">
+      <span class="avatar big">
+        @if (me()?.photoUrl; as photo) {
+          <img [src]="photo" alt="" referrerpolicy="no-referrer" />
+        } @else {
+          <span>{{ initial() }}</span>
+        }
+      </span>
+      <span class="who">
+        <strong>{{ me()?.name }}</strong>
+        <span class="muted">{{ me()?.email }}</span>
+      </span>
+    </div>
+  </div>
+
+  <p class="section-label">Details</p>
+  <div class="group">
+    <label class="row">
+      <span>Name</span>
+      <input
+        type="text"
+        maxlength="60"
+        autocomplete="name"
+        [value]="name()"
+        (input)="name.set(targetValue($event))"
+      />
+    </label>
+    <label class="row">
+      <span>Home country</span>
+      <select (change)="homeCountry.set(targetValue($event))" aria-label="Home country">
+        @for (c of countries; track c.code) {
+          <option [value]="c.code" [selected]="c.code === homeCountry()">
+            {{ c.flag }} {{ c.name }}
+          </option>
+        }
+      </select>
+    </label>
+  </div>
+
+  @if (error()) {
+    <p class="footnote danger" role="alert">{{ error() }}</p>
+  }
+
+  @if (changed()) {
+    <button class="button-primary" type="button" (click)="save()" [disabled]="!valid() || saving()">
+      {{ saving() ? 'Saving…' : 'Save changes' }}
+    </button>
+  }
+
+  <p class="section-label">App</p>
+  <div class="group">
+    <div class="row"><a class="row-button" routerLink="/status">Server status</a></div>
+  </div>
+
+  <div class="group sign-out">
+    <div class="row">
+      <button class="row-button danger" type="button" (click)="signOut()">Sign out</button>
+    </div>
+  </div>
+</main>

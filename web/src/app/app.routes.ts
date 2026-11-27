@@ -1,3 +1,36 @@
-import { Routes } from '@angular/router';
+import type { Routes } from '@angular/router';
+import { guestOnly, requireProfile, requireSetup } from './core/auth/guards';
 
-export const routes: Routes = [];
+export const routes: Routes = [
+  {
+    path: 'welcome',
+    title: 'Travlog',
+    canActivate: [guestOnly],
+    loadComponent: () => import('./pages/welcome/welcome').then((m) => m.WelcomePage),
+  },
+  {
+    path: 'setup',
+    title: 'Where’s home? · Travlog',
+    canActivate: [requireSetup],
+    loadComponent: () => import('./pages/setup/setup').then((m) => m.SetupPage),
+  },
+  {
+    path: 'profile',
+    title: 'Profile · Travlog',
+    canActivate: [requireProfile],
+    loadComponent: () => import('./pages/profile/profile').then((m) => m.ProfilePage),
+  },
+  {
+    path: 'status',
+    title: 'Status · Travlog',
+    loadComponent: () => import('./pages/status/status').then((m) => m.StatusPage),
+  },
+  {
+    path: '',
+    pathMatch: 'full',
+    title: 'Trips · Travlog',
+    canActivate: [requireProfile],
+    loadComponent: () => import('./pages/trips/trips').then((m) => m.TripsPage),
+  },
+  { path: '**', redirectTo: '' },
+];

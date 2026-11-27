@@ -1,0 +1,29 @@
+<main class="screen">
+  <h1 class="large-title">Where’s home?</h1>
+  <p class="lead">
+    Hi {{ me()?.name }}. Your home country is where your trips begin. You can change it later.
+  </p>
+
+  <p class="section-label">Home country</p>
+  <div class="group">
+    <label class="row">
+      <span>Country</span>
+      <select (change)="country.set(targetValue($event))" aria-label="Home country">
+        <option value="" disabled [selected]="!country()">Choose</option>
+        @for (c of countries; track c.code) {
+          <option [value]="c.code" [selected]="c.code === country()">
+            {{ c.flag }} {{ c.name }}
+          </option>
+        }
+      </select>
+    </label>
+  </div>
+
+  @if (error()) {
+    <p class="footnote danger" role="alert">{{ error() }}</p>
+  }
+
+  <button class="button-primary" type="button" (click)="save()" [disabled]="!country() || saving()">
+    {{ saving() ? 'Saving…' : 'Continue' }}
+  </button>
+</main>
