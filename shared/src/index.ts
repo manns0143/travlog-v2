@@ -360,3 +360,56 @@ export function tripDayCount(startDate: IsoDate, endDate: IsoDate): number {
   const ms = Date.parse(`${endDate}T00:00:00Z`) - Date.parse(`${startDate}T00:00:00Z`);
   return Math.round(ms / 86_400_000) + 1;
 }
+
+/* ---------- Invites ---------- */
+
+export const INVITE_TTL_DAYS = 7;
+
+export interface CreateInviteRequest {
+  role: InviteRole;
+}
+
+/** Returned ONCE, when the link is created. The token can never be fetched again. */
+export interface CreatedInvite {
+  id: string;
+  role: InviteRole;
+  expiresAt: string;
+  token: string;
+}
+
+/** An active link, as the owner sees it in the list (no token). */
+export interface InviteSummary {
+  id: string;
+  role: InviteRole;
+  expiresAt: string;
+  createdAt: string;
+}
+
+/** Body for POST /invites/lookup and /invites/accept. */
+export interface InviteTokenRequest {
+  token: string;
+}
+
+/** "Join 'Vietnam 2026' with Alice?" */
+export interface InvitePreview {
+  tripId: string;
+  tripName: string;
+  destination: CountryCode;
+  startDate: IsoDate | null;
+  endDate: IsoDate | null;
+  ownerName: string;
+  role: InviteRole;
+  memberCount: number;
+  /** Your role if you're already in this trip, otherwise null. */
+  myRole: TripRole | null;
+}
+
+export interface AcceptInviteResponse {
+  tripId: string;
+  role: TripRole;
+}
+
+/** PATCH /trips/:id/members/:userId */
+export interface UpdateMemberRequest {
+  role: InviteRole;
+}

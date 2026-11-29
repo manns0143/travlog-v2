@@ -3,7 +3,10 @@ import type { CreateTripRequest, UpdateTripRequest } from '@travlog/shared';
 import type { TokenVerifier } from '../auth/identity.ts';
 import { getTrip, getTripRole, loadTrip, requireTripPermission } from '../middleware/load-trip.ts';
 import { getUser, loadUser } from '../middleware/load-user.ts';
+import { noStore } from '../middleware/no-store.ts';
 import { requireAuth } from '../middleware/require-auth.ts';
+import { createInvite, listInvites, revokeInvite } from '../services/invites.service.ts';
+import { changeMemberRole, removeMember } from '../services/members.service.ts';
 import {
   createTrip,
   deleteTrip,
@@ -11,17 +14,20 @@ import {
   toTrip,
   updateTrip,
 } from '../services/trips.service.ts';
+import { createInviteSchema, updateMemberSchema } from '../validation/members.schema.ts';
 import { parseBody } from '../validation/parse.ts';
 import { createTripSchema, updateTripSchema } from '../validation/trips.schema.ts';
+
+function param(value: string | string[] | undefined): string {
+  return typeof value === 'string' ? value : '';
+}
 
 export function tripsRouter(verifyToken: TokenVerifier): Router {
   const router = express.Router();
 
-  router.use(requireAuth(verifyToken), loadUser);
-  router.use((_req, res, next) => {
-    res.set('Cache-Control', 'private, no-store');
-    next();
-  });
+  router.use(requireAuth(verifyToken), loadUser, noStore);
+
+  /* ---------- Trips ---------- */
 
   router.get('/', async (req, res) => {
     res.json(await listMyTrips(getUser(req)));
@@ -45,6 +51,57 @@ export function tripsRouter(verifyToken: TokenVerifier): Router {
     await deleteTrip(getTrip(req));
     res.status(204).end();
   });
+
+  /* ---------- Members ---------- */
+
+  router.patch(
+    '/:tripId/members/:userId',
+    loadTrip,
+    requireTripPermission('members:manage'),
+    async (req, res) => {
+      const { role } = parseBody(updateMemberSchema, req.body);
+      res.json(
+        await changeMemberRole(getTrip(req), getTripRole(req), param(req.params.userId), role),
+      );
+    },
+  );
+
+  // Owner removing someone, or a member leaving (the service decides which)
+  router.delete('/:tripId/members/:userId', loadTrip, async (req, res) => {
+    await removeMember(getTrip(req), getTripRole(req), getUser(req), param(req.params.userId));
+    res.status(204).end();
+  });
+
+  /* ---------- Invite links ---------- */
+
+  router.post(
+    '/:tripId/invites',
+    loadTrip,
+    requireTripPermission('invites:manage'),
+    async (req, res) => {
+      const { role } = parseBody(createInviteSchema, req.body);
+      res.status(201).json(await createInvite(getTrip(req), getUser(req), role));
+    },
+  );
+
+  router.get(
+    '/:tripId/invites',
+    loadTrip,
+    requireTripPermission('invites:manage'),
+    async (req, res) => {
+      res.json(await listInvites(getTrip(req)));
+    },
+  );
+
+  router.delete(
+    '/:tripId/invites/:inviteId',
+    loadTrip,
+    requireTripPermission('invites:manage'),
+    async (req, res) => {
+      await revokeInvite(getTrip(req), param(req.params.inviteId));
+      res.status(204).end();
+    },
+  );
 
   return router;
 }

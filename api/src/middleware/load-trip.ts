@@ -17,7 +17,7 @@ export const loadTrip: RequestHandler = async (req, _res, next) => {
   const user = getUser(req);
 
   const trip =
-  typeof tripId === 'string' && OBJECT_ID.test(tripId) ? await findTripById(tripId) : null;
+    typeof tripId === 'string' && OBJECT_ID.test(tripId) ? await findTripById(tripId) : null;
   const member = trip?.members.find((m) => m.userId.equals(user._id));
   if (!trip || !member) throw new HttpError(404, 'trip_not_found');
 

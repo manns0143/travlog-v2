@@ -6,6 +6,7 @@ import type { TokenVerifier } from './auth/identity.ts';
 import { HttpError } from './errors.ts';
 import { logger } from './logger.ts';
 import { healthRouter } from './routes/health.routes.ts';
+import { invitesRouter } from './routes/invites.routes.ts';
 import { meRouter } from './routes/me.routes.ts';
 import { tripsRouter } from './routes/trips.routes.ts';
 
@@ -34,6 +35,7 @@ export function createApp({ allowedOrigins, version, verifyToken }: AppOptions):
   app.use('/health', healthRouter(version));
   app.use('/me', meRouter(verifyToken));
   app.use('/trips', tripsRouter(verifyToken));
+  app.use('/invites', invitesRouter(verifyToken));
 
   app.use((_req: Request, res: Response) => {
     res.status(404).json({ error: 'not_found' });
