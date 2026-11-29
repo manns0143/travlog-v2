@@ -293,3 +293,70 @@ export interface UpdateMeRequest {
   name?: string;
   homeCountry?: CountryCode;
 }
+
+/* ---------- Trips ---------- */
+
+export const TRIP_ROLES = ['owner', 'editor', 'viewer'] as const;
+export type TripRole = (typeof TRIP_ROLES)[number];
+
+/** Roles you can invite someone as. There is always exactly one owner. */
+export type InviteRole = Exclude<TripRole, 'owner'>;
+
+/** A calendar date, 'YYYY-MM-DD', with no time or time zone. */
+export type IsoDate = string;
+
+/** Longest trip we allow, in days. */
+export const MAX_TRIP_DAYS = 90;
+
+export interface TripMember {
+  userId: string;
+  name: string;
+  photoUrl: string | null;
+  role: TripRole;
+  joinedAt: string;
+}
+
+/** One row in "Your trips". */
+export interface TripSummary {
+  id: string;
+  name: string;
+  origin: CountryCode;
+  destination: CountryCode;
+  startDate: IsoDate | null;
+  endDate: IsoDate | null;
+  myRole: TripRole;
+  memberCount: number;
+}
+
+/** A full trip, as GET /trips/:id returns it. */
+export interface Trip extends Omit<TripSummary, 'memberCount'> {
+  members: TripMember[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** POST /trips. Only the destination is required (e.g. "I've been to Japan" with no details). */
+export interface CreateTripRequest {
+  destination: CountryCode;
+  name?: string;
+  /** Defaults to your home country. */
+  origin?: CountryCode;
+  startDate?: IsoDate | null;
+  endDate?: IsoDate | null;
+}
+
+/** PATCH /trips/:id. Send only what changes. */
+export type UpdateTripRequest = Partial<CreateTripRequest>;
+
+/** True for a real calendar date in 'YYYY-MM-DD' form (rejects 2026-02-30). */
+export function isIsoDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
+/** Number of days in a trip, counting both ends: 7 Nov → 13 Nov = 7. */
+export function tripDayCount(startDate: IsoDate, endDate: IsoDate): number {
+  const ms = Date.parse(`${endDate}T00:00:00Z`) - Date.parse(`${startDate}T00:00:00Z`);
+  return Math.round(ms / 86_400_000) + 1;
+}
