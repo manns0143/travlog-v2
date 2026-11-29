@@ -4,10 +4,13 @@ import helmet from 'helmet';
 import { pinoHttp } from 'pino-http';
 import type { TokenVerifier } from './auth/identity.ts';
 import { HttpError } from './errors.ts';
+import type { GoogleApi } from './google/google-api.ts';
 import { logger } from './logger.ts';
 import { healthRouter } from './routes/health.routes.ts';
 import { invitesRouter } from './routes/invites.routes.ts';
+import { mapsRouter } from './routes/maps.routes.ts';
 import { meRouter } from './routes/me.routes.ts';
+import { placesRouter } from './routes/places.routes.ts';
 import { tripsRouter } from './routes/trips.routes.ts';
 
 export interface AppOptions {
@@ -15,10 +18,19 @@ export interface AppOptions {
   version: string;
   /** Checks sign-in tokens. Real Firebase in production, a fake in tests. */
   verifyToken: TokenVerifier;
+  /** Google calls. Real in production, a fake in tests, absent = map features answer 503. */
+  google?: GoogleApi;
+  googleBrowserKey?: string;
 }
 
 /** Builds the Express app without connecting to a DB or opening a port, so tests can use it directly. */
-export function createApp({ allowedOrigins, version, verifyToken }: AppOptions): Express {
+export function createApp({
+  allowedOrigins,
+  version,
+  verifyToken,
+  google,
+  googleBrowserKey,
+}: AppOptions): Express {
   const app = express();
 
   app.set('trust proxy', 1); // Render sits in front of us as a proxy
@@ -36,6 +48,8 @@ export function createApp({ allowedOrigins, version, verifyToken }: AppOptions):
   app.use('/me', meRouter(verifyToken));
   app.use('/trips', tripsRouter(verifyToken));
   app.use('/invites', invitesRouter(verifyToken));
+  app.use('/places', placesRouter(verifyToken, google));
+  app.use('/maps', mapsRouter(verifyToken, googleBrowserKey));
 
   app.use((_req: Request, res: Response) => {
     res.status(404).json({ error: 'not_found' });

@@ -413,3 +413,43 @@ export interface AcceptInviteResponse {
 export interface UpdateMemberRequest {
   role: InviteRole;
 }
+
+/* ---------- Places & maps ---------- */
+
+export interface LatLng {
+  lat: number;
+  lng: number;
+}
+
+/** POST /places/autocomplete */
+export interface AutocompleteRequest {
+  input: string;
+  /** One random id per search session (typing + the final pick). */
+  sessionToken: string;
+  /** Only suggest places in this country. */
+  country?: CountryCode;
+  /** Prefer places near here. */
+  near?: LatLng;
+}
+
+export interface PlaceSuggestion {
+  placeId: string;
+  /** "Hoan Kiem Lake" */
+  name: string;
+  /** "Hanoi, Vietnam" */
+  secondary: string;
+  types: string[];
+}
+
+/** GET /places/:placeId */
+export interface PlaceLocation {
+  placeId: string;
+  address: string;
+  location: LatLng;
+  types: string[];
+}
+
+/** GET /maps/key */
+export interface MapKeyResponse {
+  key: string;
+}

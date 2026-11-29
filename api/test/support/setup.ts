@@ -68,3 +68,5 @@ export async function createTrip(who: Person, body: object = { destination: 'VN'
   expect(res.status).toBe(201);
   return res.body as Trip;
 }
+
+export { fakeVerify };
