@@ -453,3 +453,60 @@ export interface PlaceLocation {
 export interface MapKeyResponse {
   key: string;
 }
+
+/* ---------- Routes, reviews, photos ---------- */
+
+export const ROUTE_MODES = ['walk', 'drive', 'driveTraffic', 'motorbike'] as const;
+export type RouteMode = (typeof ROUTE_MODES)[number];
+
+/** POST /routes */
+export interface RouteRequest {
+  from: LatLng;
+  to: LatLng;
+  mode: RouteMode;
+}
+
+export interface RouteResult {
+  mode: RouteMode;
+  distanceMeters: number;
+  durationSeconds: number;
+  /** Google's encoded polyline, for drawing the route on the map. */
+  polyline: string | null;
+}
+
+export interface PlaceReview {
+  author: string;
+  authorUri: string | null;
+  authorPhotoUri: string | null;
+  rating: number;
+  text: string;
+  /** "2 weeks ago" */
+  relativeTime: string;
+}
+
+export interface PlacePhotoRef {
+  /** Pass to GET /places/photo?name=… to get an image link. */
+  name: string;
+  width: number;
+  height: number;
+  /** Google requires showing these with the photo. */
+  attributions: { name: string; uri: string | null }[];
+}
+
+/** GET /places/:placeId/info */
+export interface PlaceInfo {
+  placeId: string;
+  rating: number | null;
+  ratingCount: number;
+  openNow: boolean | null;
+  /** "Monday: 9:00 AM – 5:00 PM", one line per day */
+  hours: string[];
+  reviews: PlaceReview[];
+  photos: PlacePhotoRef[];
+  googleMapsUri: string | null;
+}
+
+/** GET /places/photo */
+export interface PhotoUrlResponse {
+  url: string;
+}

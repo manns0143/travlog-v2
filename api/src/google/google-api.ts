@@ -1,4 +1,11 @@
-import type { LatLng, PlaceLocation, PlaceSuggestion } from '@travlog/shared';
+import type {
+  LatLng,
+  PlaceInfo,
+  PlaceLocation,
+  PlaceSuggestion,
+  RouteMode,
+  RouteResult,
+} from '@travlog/shared';
 
 export interface AutocompleteInput {
   input: string;
@@ -7,8 +14,19 @@ export interface AutocompleteInput {
   near?: LatLng;
 }
 
+export interface RouteInput {
+  from: LatLng;
+  to: LatLng;
+  mode: RouteMode;
+}
+
 /** Everything the API needs from Google. The real one calls Google; tests use a fake. */
 export interface GoogleApi {
   autocomplete(input: AutocompleteInput): Promise<PlaceSuggestion[]>;
   placeDetails(placeId: string, sessionToken?: string): Promise<PlaceLocation>;
+  /** null when Google finds no route for that mode (e.g. walking across the sea). */
+  computeRoute(input: RouteInput): Promise<RouteResult | null>;
+  placeInfo(placeId: string): Promise<PlaceInfo>;
+  /** A short-lived image link (contains no API key). */
+  photoUrl(photoName: string, maxWidthPx: number): Promise<string>;
 }

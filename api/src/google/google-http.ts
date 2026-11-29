@@ -1,6 +1,8 @@
-import type { AutocompleteInput, GoogleApi } from './google-api.ts';
+import type { LatLng, PlaceInfo, RouteMode } from '@travlog/shared';
+import type { AutocompleteInput, GoogleApi, RouteInput } from './google-api.ts';
 
 const PLACES = 'https://places.googleapis.com/v1';
+const ROUTES = 'https://routes.googleapis.com/directions/v2:computeRoutes';
 const TIMEOUT_MS = 8_000;
 
 /** Any failure talking to Google. The message is for our logs only, never for users. */
@@ -13,6 +15,8 @@ export class GoogleError extends Error {
     this.status = status;
   }
 }
+
+/* ---------- Google's reply shapes (only the parts we read) ---------- */
 
 interface AutocompleteResponse {
   suggestions?: {
@@ -31,10 +35,56 @@ interface PlaceResponse {
   types?: string[];
 }
 
+interface RoutesResponse {
+  routes?: {
+    distanceMeters?: number;
+    duration?: string; // "1234s"
+    polyline?: { encodedPolyline?: string };
+  }[];
+}
+
+interface PlaceInfoResponse {
+  id?: string;
+  rating?: number;
+  userRatingCount?: number;
+  currentOpeningHours?: { openNow?: boolean };
+  regularOpeningHours?: { weekdayDescriptions?: string[] };
+  reviews?: {
+    rating?: number;
+    text?: { text?: string };
+    relativePublishTimeDescription?: string;
+    authorAttribution?: { displayName?: string; uri?: string; photoUri?: string };
+  }[];
+  photos?: {
+    name?: string;
+    widthPx?: number;
+    heightPx?: number;
+    authorAttributions?: { displayName?: string; uri?: string }[];
+  }[];
+  googleMapsUri?: string;
+}
+
+interface PhotoResponse {
+  photoUri?: string;
+}
+
+/* ---------- Helpers ---------- */
+
+const GOOGLE_MODE: Record<RouteMode, { travelMode: string; routingPreference?: string }> = {
+  walk: { travelMode: 'WALK' },
+  drive: { travelMode: 'DRIVE', routingPreference: 'TRAFFIC_UNAWARE' },
+  driveTraffic: { travelMode: 'DRIVE', routingPreference: 'TRAFFIC_AWARE' },
+  motorbike: { travelMode: 'TWO_WHEELER', routingPreference: 'TRAFFIC_AWARE' },
+};
+
+const waypoint = (point: LatLng) => ({
+  location: { latLng: { latitude: point.lat, longitude: point.lng } },
+});
+
 export function createGoogleApi(serverKey: string, fetchFn: typeof fetch = fetch): GoogleApi {
   async function call<T>(
     url: string,
-    init: { method: 'GET' | 'POST'; fieldMask: string; body?: unknown },
+    init: { method: 'GET' | 'POST'; fieldMask?: string; body?: unknown },
   ): Promise<T> {
     let res: Response;
     try {
@@ -44,7 +94,7 @@ export function createGoogleApi(serverKey: string, fetchFn: typeof fetch = fetch
           'Content-Type': 'application/json',
           'X-Goog-Api-Key': serverKey,
           // Google charges by the fields you ask for: ask only for what we use
-          'X-Goog-FieldMask': init.fieldMask,
+          ...(init.fieldMask ? { 'X-Goog-FieldMask': init.fieldMask } : {}),
         },
         body: init.body === undefined ? undefined : JSON.stringify(init.body),
         signal: AbortSignal.timeout(TIMEOUT_MS),
@@ -112,6 +162,76 @@ export function createGoogleApi(serverKey: string, fetchFn: typeof fetch = fetch
         location: { lat: place.location.latitude, lng: place.location.longitude },
         types: place.types ?? [],
       };
+    },
+
+    async computeRoute({ from, to, mode }: RouteInput) {
+      const data = await call<RoutesResponse>(ROUTES, {
+        method: 'POST',
+        fieldMask: 'routes.distanceMeters,routes.duration,routes.polyline.encodedPolyline',
+        body: {
+          origin: waypoint(from),
+          destination: waypoint(to),
+          ...GOOGLE_MODE[mode],
+          polylineEncoding: 'ENCODED_POLYLINE',
+        },
+      });
+
+      const route = data.routes?.[0];
+      if (!route) return null;
+      return {
+        mode,
+        distanceMeters: route.distanceMeters ?? 0,
+        durationSeconds: Number.parseInt(route.duration ?? '0', 10),
+        polyline: route.polyline?.encodedPolyline ?? null,
+      };
+    },
+
+    async placeInfo(placeId: string): Promise<PlaceInfo> {
+      const p = await call<PlaceInfoResponse>(`${PLACES}/places/${encodeURIComponent(placeId)}`, {
+        method: 'GET',
+        fieldMask:
+          'id,rating,userRatingCount,currentOpeningHours.openNow,' +
+          'regularOpeningHours.weekdayDescriptions,reviews,photos,googleMapsUri',
+      });
+
+      return {
+        placeId: p.id ?? placeId,
+        rating: p.rating ?? null,
+        ratingCount: p.userRatingCount ?? 0,
+        openNow: p.currentOpeningHours?.openNow ?? null,
+        hours: p.regularOpeningHours?.weekdayDescriptions ?? [],
+        reviews: (p.reviews ?? []).slice(0, 5).map((r) => ({
+          author: r.authorAttribution?.displayName ?? 'Google user',
+          authorUri: r.authorAttribution?.uri ?? null,
+          authorPhotoUri: r.authorAttribution?.photoUri ?? null,
+          rating: r.rating ?? 0,
+          text: r.text?.text ?? '',
+          relativeTime: r.relativePublishTimeDescription ?? '',
+        })),
+        photos: (p.photos ?? [])
+          .filter((photo) => photo.name)
+          .slice(0, 10)
+          .map((photo) => ({
+            name: photo.name!,
+            width: photo.widthPx ?? 0,
+            height: photo.heightPx ?? 0,
+            attributions: (photo.authorAttributions ?? []).map((a) => ({
+              name: a.displayName ?? '',
+              uri: a.uri ?? null,
+            })),
+          })),
+        googleMapsUri: p.googleMapsUri ?? null,
+      };
+    },
+
+    async photoUrl(photoName: string, maxWidthPx: number) {
+      // skipHttpRedirect: Google replies with a link instead of the image itself
+      const data = await call<PhotoResponse>(
+        `${PLACES}/${photoName}/media?maxWidthPx=${maxWidthPx}&skipHttpRedirect=true`,
+        { method: 'GET' },
+      );
+      if (!data.photoUri) throw new GoogleError(502, 'Google returned no photo link');
+      return data.photoUri;
     },
   };
 }

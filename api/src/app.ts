@@ -6,6 +6,7 @@ import type { TokenVerifier } from './auth/identity.ts';
 import { HttpError } from './errors.ts';
 import type { GoogleApi } from './google/google-api.ts';
 import { logger } from './logger.ts';
+import { directionsRouter } from './routes/directions.routes.ts';
 import { healthRouter } from './routes/health.routes.ts';
 import { invitesRouter } from './routes/invites.routes.ts';
 import { mapsRouter } from './routes/maps.routes.ts';
@@ -49,6 +50,7 @@ export function createApp({
   app.use('/trips', tripsRouter(verifyToken));
   app.use('/invites', invitesRouter(verifyToken));
   app.use('/places', placesRouter(verifyToken, google));
+  app.use('/routes', directionsRouter(verifyToken, google));
   app.use('/maps', mapsRouter(verifyToken, googleBrowserKey));
 
   app.use((_req: Request, res: Response) => {

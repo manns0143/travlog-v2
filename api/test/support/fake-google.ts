@@ -9,6 +9,9 @@ export function fakeGoogle(overrides: Partial<GoogleApi> = {}): GoogleApi {
   return {
     autocomplete: vi.fn(notUsed),
     placeDetails: vi.fn(notUsed),
+    computeRoute: vi.fn(notUsed),
+    placeInfo: vi.fn(notUsed),
+    photoUrl: vi.fn(notUsed),
     ...overrides,
   };
 }
