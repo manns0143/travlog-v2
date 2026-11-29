@@ -1,0 +1,17 @@
+import { HttpErrorResponse } from '@angular/common/http';
+
+/** A short, human message for any failed API call. */
+export function apiErrorMessage(err: unknown): string {
+  if (err instanceof HttpErrorResponse) {
+    if (err.status === 0) return 'Can’t reach Travlog. Check your connection and try again.';
+    const body = err.error as { message?: string; issues?: { message: string }[] } | null;
+    const firstIssue = body?.issues?.[0]?.message;
+    if (firstIssue) return firstIssue;
+    if (body?.message) return body.message;
+  }
+  return 'Something went wrong. Please try again.';
+}
+
+export function isNotFound(err: unknown): boolean {
+  return err instanceof HttpErrorResponse && err.status === 404;
+}

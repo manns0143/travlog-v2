@@ -26,6 +26,25 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/status/status').then((m) => m.StatusPage),
   },
   {
+    // must come before trips/:id, or "new" would be read as an id
+    path: 'trips/new',
+    title: 'New trip · Travlog',
+    canActivate: [requireProfile],
+    loadComponent: () => import('./pages/trip-new/trip-new').then((m) => m.TripNewPage),
+  },
+  {
+    path: 'trips/:id',
+    title: 'Trip · Travlog',
+    canActivate: [requireProfile],
+    loadComponent: () => import('./pages/trip-detail/trip-detail').then((m) => m.TripDetailPage),
+  },
+  {
+    path: 'trips/:id/edit',
+    title: 'Edit trip · Travlog',
+    canActivate: [requireProfile],
+    loadComponent: () => import('./pages/trip-edit/trip-edit').then((m) => m.TripEditPage),
+  },
+  {
     path: '',
     pathMatch: 'full',
     title: 'Trips · Travlog',

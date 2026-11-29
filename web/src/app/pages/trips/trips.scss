@@ -5,6 +5,58 @@
   margin-top: 32px;
 }
 
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.add {
+  color: var(--tl-accent);
+  font-size: 26px;
+  line-height: 1;
+  text-decoration: none;
+}
+
+.trip {
+  justify-content: flex-start;
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+
+.flag {
+  font-size: 30px;
+  line-height: 1;
+}
+
+.text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.title {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sub {
+  color: var(--tl-muted);
+  font-size: 15px;
+}
+
+.now {
+  padding: 1px 8px;
+  border-radius: 10px;
+  background: rgba(52, 199, 89, 0.15);
+  color: #248a3d;
+  font-size: 13px;
+  font-weight: 600;
+}
+
 .empty {
   margin-top: 22vh;
   text-align: center;
@@ -17,5 +69,11 @@
 
   p {
     margin: 0;
+  }
+
+  .button-primary {
+    display: grid;
+    place-items: center;
+    text-decoration: none;
   }
 }

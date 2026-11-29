@@ -1,0 +1,26 @@
+<main class="screen">
+  <nav class="topbar"><a class="back" [routerLink]="['/trips', id()]">Cancel</a></nav>
+  <h1 class="large-title">Edit trip</h1>
+
+  @if (loadError()) {
+    <p class="state">{{ loadError() }}</p>
+  } @else if (trip(); as t) {
+    @if (error()) {
+      <p class="footnote danger" role="alert">{{ error() }}</p>
+    }
+
+    <tl-trip-form [initial]="t" submitLabel="Save" [busy]="busy()" (save)="save($event)" />
+
+    @if (t.myRole === 'owner') {
+      <div class="group delete">
+        <div class="row">
+          <button class="row-button danger" type="button" (click)="remove()" [disabled]="busy()">
+            Delete trip
+          </button>
+        </div>
+      </div>
+    }
+  } @else {
+    <p class="state">Loading…</p>
+  }
+</main>

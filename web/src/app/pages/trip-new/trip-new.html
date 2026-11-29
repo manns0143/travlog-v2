@@ -1,0 +1,15 @@
+<main class="screen">
+  <nav class="topbar"><a class="back" routerLink="/">Cancel</a></nav>
+  <h1 class="large-title">New trip</h1>
+
+  @if (error()) {
+    <p class="footnote danger" role="alert">{{ error() }}</p>
+  }
+
+  <tl-trip-form
+    submitLabel="Create trip"
+    [defaultOrigin]="me()?.homeCountry ?? null"
+    [busy]="busy()"
+    (save)="create($event)"
+  />
+</main>

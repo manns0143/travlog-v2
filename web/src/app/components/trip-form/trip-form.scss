@@ -1,0 +1,38 @@
+.row input.full {
+  text-align: left;
+  text-align-last: left;
+  color: var(--tl-text);
+}
+
+// iOS-style switch
+.row input.switch {
+  flex: none;
+  position: relative;
+  width: 51px;
+  height: 31px;
+  border-radius: 16px;
+  background: #e9e9ea;
+  cursor: pointer;
+  transition: background 0.2s;
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 27px;
+    height: 27px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15);
+    transition: transform 0.2s;
+  }
+
+  &:checked {
+    background: var(--tl-ok);
+
+    &::after {
+      transform: translateX(20px);
+    }
+  }
+}

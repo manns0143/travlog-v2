@@ -1,19 +1,57 @@
 <main class="screen">
   <header class="nav">
     <h1 class="large-title">Trips</h1>
-    <a class="avatar" routerLink="/profile" aria-label="Profile">
-      @if (me()?.photoUrl; as photo) {
-        <img [src]="photo" alt="" referrerpolicy="no-referrer" />
-      } @else {
-        <span>{{ initial() }}</span>
-      }
-    </a>
+    <span class="actions">
+      <a class="add" routerLink="/trips/new" aria-label="New trip">＋</a>
+      <a class="avatar" routerLink="/profile" aria-label="Profile">
+        @if (me()?.photoUrl; as photo) {
+          <img [src]="photo" alt="" referrerpolicy="no-referrer" />
+        } @else {
+          <span>{{ initial() }}</span>
+        }
+      </a>
+    </span>
   </header>
 
-  <section class="empty">
-    <h2>No trips yet</h2>
-    <p class="muted">Your trips, and the countries you’ve visited, will show up here.</p>
-    <button class="button-primary" type="button" disabled>New trip</button>
-    <p class="footnote">Creating trips arrives in the next update.</p>
-  </section>
+  @if (error()) {
+    <p class="state">
+      {{ error() }}<br />
+      <button class="back" type="button" (click)="load()">Try again</button>
+    </p>
+  } @else if (trips() === null) {
+    <p class="state">Loading…</p>
+  } @else if (groups().length === 0) {
+    <section class="empty">
+      <h2>No trips yet</h2>
+      <p class="muted">Add your next trip, or a country you’ve already been to.</p>
+      <a class="button-primary" routerLink="/trips/new">New trip</a>
+    </section>
+  } @else {
+    @for (group of groups(); track group.title) {
+      <p class="section-label">{{ group.title }}</p>
+      <div class="group">
+        @for (t of group.trips; track t.id) {
+          <a class="row trip" [routerLink]="['/trips', t.id]">
+            <span class="flag" aria-hidden="true">{{ flag(t.destination) }}</span>
+            <span class="text">
+              <span class="title">{{ t.name }}</span>
+              <span class="sub">
+                {{ describeDates(t) }}
+                @if (t.memberCount > 1) {
+                  · {{ t.memberCount }} people
+                }
+                @if (t.myRole !== 'owner') {
+                  · {{ roleLabel(t.myRole) }}
+                }
+              </span>
+            </span>
+            @if (isNow(t)) {
+              <span class="now">Now</span>
+            }
+            <span class="chevron">›</span>
+          </a>
+        }
+      </div>
+    }
+  }
 </main>

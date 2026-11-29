@@ -1,0 +1,51 @@
+@let s = state();
+<main class="screen">
+  <nav class="topbar">
+    <a class="back" routerLink="/">‹ Trips</a>
+    @if (canEdit()) {
+      <a class="action" [routerLink]="['/trips', id(), 'edit']">Edit</a>
+    }
+  </nav>
+
+  @if (s.kind === 'loading') {
+    <p class="state">Loading…</p>
+  } @else if (s.kind === 'not-found') {
+    <p class="state">This trip doesn’t exist, or you’re not part of it.</p>
+  } @else if (s.kind === 'error') {
+    <p class="state">{{ s.message }}</p>
+  } @else {
+    @let trip = s.trip;
+    <header class="hero">
+      <div class="big-flag" aria-hidden="true">{{ flag(trip.destination) }}</div>
+      <h1 class="large-title">{{ trip.name }}</h1>
+      <p class="muted">
+        {{ flag(trip.origin) }} {{ countryName(trip.origin) }} → {{ countryName(trip.destination) }}
+      </p>
+      <p class="muted">
+        {{ describeDates(trip) }}
+        @if (timingLabel()) {
+          <span class="badge">{{ timingLabel() }}</span>
+        }
+      </p>
+    </header>
+
+    <p class="section-label">People · {{ trip.members.length }}</p>
+    <div class="group">
+      @for (m of trip.members; track m.userId) {
+        <div class="row member">
+          <span class="avatar">
+            @if (m.photoUrl) {
+              <img [src]="m.photoUrl" alt="" referrerpolicy="no-referrer" />
+            } @else {
+              <span>{{ m.name.charAt(0).toUpperCase() }}</span>
+            }
+          </span>
+          <span class="who">{{ m.name }}</span>
+          <span class="value">{{ roleLabel(m.role) }}</span>
+        </div>
+      }
+    </div>
+
+    <p class="footnote">The map, itinerary and pins for this trip arrive in a later update.</p>
+  }
+</main>

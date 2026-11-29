@@ -1,0 +1,31 @@
+.hero {
+  margin-top: 12px;
+
+  p {
+    margin: 4px 0 0;
+  }
+}
+
+.big-flag {
+  font-size: 56px;
+  line-height: 1.1;
+}
+
+.badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 8px;
+  border-radius: 10px;
+  background: rgba(0, 122, 255, 0.12);
+  color: var(--tl-accent);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.member {
+  justify-content: flex-start;
+
+  .who {
+    flex: 1;
+  }
+}

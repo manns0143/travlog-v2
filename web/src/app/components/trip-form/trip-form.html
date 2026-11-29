@@ -1,0 +1,78 @@
+<p class="section-label">Where</p>
+<div class="group">
+  <label class="row">
+    <span>Destination</span>
+    <select (change)="destination.set(targetValue($event))" aria-label="Destination">
+      <option value="" disabled [selected]="!destination()">Choose</option>
+      @for (c of countries; track c.code) {
+        <option [value]="c.code" [selected]="c.code === destination()">
+          {{ c.flag }} {{ c.name }}
+        </option>
+      }
+    </select>
+  </label>
+  <label class="row">
+    <span>From</span>
+    <select (change)="origin.set(targetValue($event))" aria-label="Travelling from">
+      <option value="" disabled [selected]="!origin()">Choose</option>
+      @for (c of countries; track c.code) {
+        <option [value]="c.code" [selected]="c.code === origin()">{{ c.flag }} {{ c.name }}</option>
+      }
+    </select>
+  </label>
+</div>
+
+<p class="section-label">Name</p>
+<div class="group">
+  <label class="row">
+    <input
+      class="full"
+      type="text"
+      maxlength="80"
+      aria-label="Trip name"
+      [placeholder]="namePlaceholder()"
+      [value]="name()"
+      (input)="name.set(targetValue($event))"
+    />
+  </label>
+</div>
+
+<p class="section-label">Dates</p>
+<div class="group">
+  <label class="row">
+    <span>I know the dates</span>
+    <input
+      class="switch"
+      type="checkbox"
+      [checked]="hasDates()"
+      (change)="hasDates.set(checked($event))"
+    />
+  </label>
+  @if (hasDates()) {
+    <label class="row">
+      <span>Start</span>
+      <input type="date" [value]="startDate()" (input)="startDate.set(targetValue($event))" />
+    </label>
+    <label class="row">
+      <span>End</span>
+      <input
+        type="date"
+        [min]="startDate()"
+        [value]="endDate()"
+        (input)="endDate.set(targetValue($event))"
+      />
+    </label>
+  }
+</div>
+
+@if (dateProblem() && startDate() && endDate()) {
+  <p class="footnote danger" role="alert">{{ dateProblem() }}</p>
+} @else if (!hasDates()) {
+  <p class="footnote">
+    Leave dates off for a trip you’ve already taken and don’t remember exactly.
+  </p>
+}
+
+<button class="button-primary" type="button" (click)="submit()" [disabled]="!valid() || busy()">
+  {{ busy() ? 'Saving…' : submitLabel() }}
+</button>
