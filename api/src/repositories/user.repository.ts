@@ -47,3 +47,16 @@ export async function updateByUid(
     { returnDocument: 'after', runValidators: true },
   ).lean<UserRecord>();
 }
+
+/** Read-only lookup for normal requests; creates the user only on their very first request. */
+export async function getUserForIdentity(identity: VerifiedIdentity): Promise<UserRecord> {
+  const existing = await UserModel.findOne({ firebaseUid: identity.uid }).lean<UserRecord>();
+  return existing ?? findOrCreateByIdentity(identity);
+}
+
+/** Names and photos for a list of users (e.g. a trip's members). */
+export function findUsersByIds(ids: UserRecord['_id'][]) {
+  return UserModel.find({ _id: { $in: ids } }, { name: 1, photoUrl: 1 }).lean<
+    Pick<UserRecord, '_id' | 'name' | 'photoUrl'>[]
+  >();
+}

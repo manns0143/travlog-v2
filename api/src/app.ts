@@ -3,9 +3,11 @@ import cors from 'cors';
 import helmet from 'helmet';
 import { pinoHttp } from 'pino-http';
 import type { TokenVerifier } from './auth/identity.ts';
+import { HttpError } from './errors.ts';
 import { logger } from './logger.ts';
 import { healthRouter } from './routes/health.routes.ts';
 import { meRouter } from './routes/me.routes.ts';
+import { tripsRouter } from './routes/trips.routes.ts';
 
 export interface AppOptions {
   allowedOrigins: string[];
@@ -31,12 +33,33 @@ export function createApp({ allowedOrigins, version, verifyToken }: AppOptions):
 
   app.use('/health', healthRouter(version));
   app.use('/me', meRouter(verifyToken));
+  app.use('/trips', tripsRouter(verifyToken));
 
   app.use((_req: Request, res: Response) => {
     res.status(404).json({ error: 'not_found' });
   });
 
+  // One place that turns every error into a JSON reply
   app.use((err: unknown, req: Request, res: Response, _next: NextFunction) => {
+    if (err instanceof HttpError) {
+      res.status(err.status).json({
+        error: err.code,
+        ...(err.message !== err.code ? { message: err.message } : {}),
+        ...(err.details !== undefined ? { issues: err.details } : {}),
+      });
+      return;
+    }
+
+    const type = (err as { type?: unknown }).type;
+    if (type === 'entity.parse.failed') {
+      res.status(400).json({ error: 'invalid_json' });
+      return;
+    }
+    if (type === 'entity.too.large') {
+      res.status(413).json({ error: 'body_too_large' });
+      return;
+    }
+
     req.log.error({ err }, 'unhandled error');
     res.status(500).json({ error: 'internal' });
   });
