@@ -510,3 +510,73 @@ export interface PlaceInfo {
 export interface PhotoUrlResponse {
   url: string;
 }
+
+/* ---------- Itinerary: days & stops ---------- */
+
+export const STOP_KINDS = ['hotel', 'destination', 'food', 'shop'] as const;
+export type StopKind = (typeof STOP_KINDS)[number];
+
+/** How you get TO a stop from the one before it. */
+export const LEG_MODES = ['road', 'boat', 'cable', 'flight'] as const;
+export type LegMode = (typeof LEG_MODES)[number];
+
+/** Local times as 'HH:MM'. */
+export interface FlightInfo {
+  number: string | null;
+  departs: string | null;
+  arrives: string | null;
+}
+
+export interface Stop {
+  id: string;
+  tripId: string;
+  /** null = not scheduled yet */
+  date: IsoDate | null;
+  order: number;
+  name: string;
+  placeId: string | null;
+  address: string | null;
+  location: LatLng;
+  kind: StopKind;
+  arriveBy: LegMode | null;
+  /** Planned time, 'HH:MM' */
+  time: string | null;
+  flight: FlightInfo | null;
+  note: string | null;
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateStopRequest {
+  name: string;
+  location: LatLng;
+  date?: IsoDate | null;
+  placeId?: string | null;
+  address?: string | null;
+  /** Defaults to 'destination'. */
+  kind?: StopKind;
+  arriveBy?: LegMode | null;
+  time?: string | null;
+  flight?: Partial<FlightInfo> | null;
+  note?: string | null;
+}
+
+export type UpdateStopRequest = Partial<CreateStopRequest>;
+
+/** PUT /trips/:id/stops/order: the full new order for ONE day. */
+export interface ReorderStopsRequest {
+  date: IsoDate | null;
+  stopIds: string[];
+}
+
+/** Every day of a trip: ['2026-11-07', '2026-11-08', …]. */
+export function tripDates(startDate: IsoDate, endDate: IsoDate): IsoDate[] {
+  const days: IsoDate[] = [];
+  const start = Date.parse(`${startDate}T00:00:00Z`);
+  const count = tripDayCount(startDate, endDate);
+  for (let i = 0; i < count; i++) {
+    days.push(new Date(start + i * 86_400_000).toISOString().slice(0, 10));
+  }
+  return days;
+}

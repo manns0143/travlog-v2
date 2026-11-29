@@ -1,3 +1,4 @@
+import { param } from '../utils/param.ts';
 import express, { type Router } from 'express';
 import type { CreateTripRequest, UpdateTripRequest } from '@travlog/shared';
 import type { TokenVerifier } from '../auth/identity.ts';
@@ -17,10 +18,7 @@ import {
 import { createInviteSchema, updateMemberSchema } from '../validation/members.schema.ts';
 import { parseBody } from '../validation/parse.ts';
 import { createTripSchema, updateTripSchema } from '../validation/trips.schema.ts';
-
-function param(value: string | string[] | undefined): string {
-  return typeof value === 'string' ? value : '';
-}
+import { registerStopRoutes } from './stops.routes.ts';
 
 export function tripsRouter(verifyToken: TokenVerifier): Router {
   const router = express.Router();
@@ -102,6 +100,10 @@ export function tripsRouter(verifyToken: TokenVerifier): Router {
       res.status(204).end();
     },
   );
+
+  /* ---------- Itinerary ---------- */
+
+  registerStopRoutes(router);
 
   return router;
 }

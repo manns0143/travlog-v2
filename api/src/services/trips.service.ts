@@ -10,6 +10,7 @@ import {
 import { HttpError } from '../errors.ts';
 import type { TripRecord } from '../models/trip.model.ts';
 import type { UserRecord } from '../models/user.model.ts';
+import { deleteStopsOfTrip, shiftStopDates } from '../repositories/stop.repository.ts';
 import {
   deleteTripById,
   findTripsForUser,
@@ -18,6 +19,7 @@ import {
 } from '../repositories/trip.repository.ts';
 import { findUsersByIds } from '../repositories/user.repository.ts';
 import { dateRangeProblem } from '../validation/trips.schema.ts';
+import { planReschedule } from './stops.service.ts';
 
 function roleOf(trip: TripRecord, user: UserRecord): TripRole {
   const member = trip.members.find((m) => m.userId.equals(user._id));
@@ -94,11 +96,21 @@ export async function updateTrip(
   const problem = dateRangeProblem(startDate, endDate);
   if (problem) throw new HttpError(400, 'invalid_dates', problem);
 
+  // Decide what happens to the itinerary BEFORE writing anything (may refuse with 409)
+  const datesChanged = startDate !== trip.startDate || endDate !== trip.endDate;
+  const shiftDays = datesChanged ? await planReschedule(trip, startDate, endDate) : 0;
+
   const updated = await updateTripById(trip._id, changes);
   if (!updated) throw new HttpError(404, 'trip_not_found');
+
+  // Not in one transaction: if this step failed, the trip would have new dates and old stop
+  // dates. Rare, and fixable by editing; a transaction is on the Phase 4 list.
+  if (shiftDays !== 0) await shiftStopDates(trip._id, shiftDays);
+
   return toTrip(updated, myRole);
 }
 
 export async function deleteTrip(trip: TripRecord): Promise<void> {
   await deleteTripById(trip._id);
+  await deleteStopsOfTrip(trip._id);
 }
