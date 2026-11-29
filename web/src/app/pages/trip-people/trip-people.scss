@@ -1,0 +1,64 @@
+.choice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--tl-text);
+}
+
+.check {
+  color: var(--tl-accent);
+  font-weight: 600;
+}
+
+.link {
+  margin-top: 16px;
+
+  .row input.full {
+    text-align: left;
+    text-align-last: left;
+    color: var(--tl-accent);
+    font-size: 15px;
+  }
+}
+
+.text-button {
+  display: block;
+  margin: 12px auto 0;
+  border: 0;
+  background: none;
+  color: var(--tl-accent);
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.member {
+  justify-content: flex-start;
+
+  .who {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .row &,
+  select.role {
+    flex: none;
+    width: auto;
+  }
+}
+
+.remove {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--tl-fill);
+  color: var(--tl-muted);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.cancel {
+  width: auto;
+  min-height: auto;
+}

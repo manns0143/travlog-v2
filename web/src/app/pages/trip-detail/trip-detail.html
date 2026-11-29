@@ -44,8 +44,25 @@
           <span class="value">{{ roleLabel(m.role) }}</span>
         </div>
       }
+      @if (myRole() === 'owner') {
+        <a class="row" [routerLink]="['/trips', trip.id, 'people']">
+          <span class="link-text">Manage people & invites</span>
+          <span class="chevron">›</span>
+        </a>
+      }
     </div>
 
     <p class="footnote">The map, itinerary and pins for this trip arrive in a later update.</p>
+
+    @if (myRole() !== 'owner') {
+      <div class="group leave">
+        <div class="row">
+          <button class="row-button danger" type="button" (click)="leave()">Leave trip</button>
+        </div>
+      </div>
+      @if (leaveError()) {
+        <p class="footnote danger" role="alert">{{ leaveError() }}</p>
+      }
+    }
   }
 </main>

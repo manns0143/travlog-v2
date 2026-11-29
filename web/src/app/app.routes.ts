@@ -26,6 +26,12 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/status/status').then((m) => m.StatusPage),
   },
   {
+    // No guard: the page handles signed-out visitors itself, so the invite isn't lost
+    path: 'join',
+    title: 'Join a trip · Travlog',
+    loadComponent: () => import('./pages/join/join').then((m) => m.JoinPage),
+  },
+  {
     // must come before trips/:id, or "new" would be read as an id
     path: 'trips/new',
     title: 'New trip · Travlog',
@@ -43,6 +49,12 @@ export const routes: Routes = [
     title: 'Edit trip · Travlog',
     canActivate: [requireProfile],
     loadComponent: () => import('./pages/trip-edit/trip-edit').then((m) => m.TripEditPage),
+  },
+  {
+    path: 'trips/:id/people',
+    title: 'People · Travlog',
+    canActivate: [requireProfile],
+    loadComponent: () => import('./pages/trip-people/trip-people').then((m) => m.TripPeoplePage),
   },
   {
     path: '',

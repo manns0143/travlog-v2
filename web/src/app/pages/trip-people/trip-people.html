@@ -1,0 +1,124 @@
+<main class="screen">
+  <nav class="topbar"><a class="back" [routerLink]="['/trips', id()]">‹ Trip</a></nav>
+  <h1 class="large-title">People</h1>
+
+  @if (loadError()) {
+    <p class="state">{{ loadError() }}</p>
+  } @else if (data(); as d) {
+    @if (error()) {
+      <p class="footnote danger" role="alert">{{ error() }}</p>
+    }
+
+    <!-- Invite -->
+    <p class="section-label">Invite as</p>
+    <div class="group">
+      <div class="row">
+        <button class="row-button choice" type="button" (click)="inviteRole.set('editor')">
+          <span>Can edit</span>
+          @if (inviteRole() === 'editor') {
+            <span class="check">✓</span>
+          }
+        </button>
+      </div>
+      <div class="row">
+        <button class="row-button choice" type="button" (click)="inviteRole.set('viewer')">
+          <span>View only</span>
+          @if (inviteRole() === 'viewer') {
+            <span class="check">✓</span>
+          }
+        </button>
+      </div>
+    </div>
+    <p class="footnote">
+      Can edit: add places, notes and change the plan. View only: see everything, change nothing.
+    </p>
+
+    @if (newLink(); as link) {
+      <div class="group link">
+        <div class="row">
+          <input
+            class="full"
+            type="text"
+            readonly
+            aria-label="Invite link"
+            [value]="link.url"
+            (focus)="selectAll($event)"
+          />
+        </div>
+      </div>
+      <button class="button-primary" type="button" (click)="share()">Share link</button>
+      <p class="footnote">
+        {{
+          shareNote() ??
+            'Anyone with this link can join as “' + roleLabel(link.role) + '” for 7 days.'
+        }}
+      </p>
+      <button class="text-button" type="button" (click)="newLink.set(null)">
+        Create another link
+      </button>
+    } @else {
+      <button class="button-primary" type="button" (click)="createLink()" [disabled]="busy()">
+        {{ busy() ? 'Creating…' : 'Create invite link' }}
+      </button>
+    }
+
+    <!-- Members -->
+    <p class="section-label">People · {{ d.trip.members.length }}</p>
+    <div class="group">
+      @for (m of d.trip.members; track m.userId) {
+        <div class="row member">
+          <span class="avatar">
+            @if (m.photoUrl) {
+              <img [src]="m.photoUrl" alt="" referrerpolicy="no-referrer" />
+            } @else {
+              <span>{{ m.name.charAt(0).toUpperCase() }}</span>
+            }
+          </span>
+          <span class="who">
+            {{ m.name }}
+            @if (isMe(m)) {
+              <span class="muted">(you)</span>
+            }
+          </span>
+          @if (m.role === 'owner') {
+            <span class="value">Owner</span>
+          } @else {
+            <select class="role" aria-label="Role" (change)="changeRole(m, $event)">
+              <option value="editor" [selected]="m.role === 'editor'">Can edit</option>
+              <option value="viewer" [selected]="m.role === 'viewer'">View only</option>
+            </select>
+            <button
+              class="remove"
+              type="button"
+              (click)="remove(m)"
+              [attr.aria-label]="'Remove ' + m.name"
+            >
+              ✕
+            </button>
+          }
+        </div>
+      }
+    </div>
+
+    <!-- Active links -->
+    @if (d.invites.length > 0) {
+      <p class="section-label">Active links</p>
+      <div class="group">
+        @for (inv of d.invites; track inv.id) {
+          <div class="row">
+            <span>
+              {{ roleLabel(inv.role) }}
+              <span class="muted">· until {{ formatShortDate(inv.expiresAt) }}</span>
+            </span>
+            <button class="row-button danger cancel" type="button" (click)="revoke(inv)">
+              Cancel
+            </button>
+          </div>
+        }
+      </div>
+      <p class="footnote">Cancelled links stop working straight away.</p>
+    }
+  } @else {
+    <p class="state">Loading…</p>
+  }
+</main>

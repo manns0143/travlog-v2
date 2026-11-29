@@ -44,3 +44,10 @@ export function describeDates(trip: Dated): string {
   const days = tripDayCount(trip.startDate, trip.endDate);
   return `${formatDateRange(trip.startDate, trip.endDate)} · ${days} ${days === 1 ? 'day' : 'days'}`;
 }
+
+const dayMonth = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' });
+
+/** "4 Dec", from an ISO timestamp, in this device's time zone. */
+export function formatShortDate(isoTimestamp: string): string {
+  return dayMonth.format(new Date(isoTimestamp));
+}

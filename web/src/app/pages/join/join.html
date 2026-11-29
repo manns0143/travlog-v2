@@ -1,0 +1,49 @@
+@let s = state();
+<main class="screen join">
+  @if (s.kind === 'checking') {
+    <p class="state">Loading…</p>
+  } @else if (s.kind === 'signed-out') {
+    <section class="card">
+      <h1 class="large-title">You’re invited</h1>
+      <p class="muted">Sign in to see the trip and join it.</p>
+      <tl-google-button [busy]="busy()" (pressed)="signIn()" />
+    </section>
+  } @else if (s.kind === 'invalid') {
+    <section class="card">
+      <h1 class="large-title">Link not valid</h1>
+      <p class="muted">This invite link has expired or was cancelled. Ask for a new one.</p>
+      <a class="button-primary as-link" routerLink="/">Go to my trips</a>
+    </section>
+  } @else if (s.kind === 'error') {
+    <section class="card">
+      <p class="muted">{{ s.message }}</p>
+      <button class="button-primary" type="button" (click)="loadPreview()">Try again</button>
+    </section>
+  } @else {
+    @let p = s.preview;
+    <section class="card">
+      <div class="big-flag" aria-hidden="true">{{ flag(p.destination) }}</div>
+      @if (p.myRole) {
+        <h1 class="large-title">You’re already in “{{ p.tripName }}”</h1>
+        <a class="button-primary as-link" [routerLink]="['/trips', p.tripId]">Open trip</a>
+      } @else {
+        <h1 class="large-title">Join “{{ p.tripName }}”?</h1>
+        <p class="muted">
+          {{ p.ownerName }} invited you to {{ countryName(p.destination) }}.<br />
+          {{ describeDates(p) }} · {{ p.memberCount }}
+          {{ p.memberCount === 1 ? 'person' : 'people' }}
+        </p>
+        <p class="role">
+          You’ll join as <strong>{{ roleLabel(p.role) }}</strong>
+        </p>
+        <button class="button-primary" type="button" (click)="join()" [disabled]="busy()">
+          {{ busy() ? 'Joining…' : 'Join trip' }}
+        </button>
+      }
+    </section>
+  }
+
+  @if (actionError()) {
+    <p class="footnote danger" role="alert">{{ actionError() }}</p>
+  }
+</main>

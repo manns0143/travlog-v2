@@ -15,3 +15,7 @@ export function apiErrorMessage(err: unknown): string {
 export function isNotFound(err: unknown): boolean {
   return err instanceof HttpErrorResponse && err.status === 404;
 }
+
+export function isForbidden(err: unknown): boolean {
+  return err instanceof HttpErrorResponse && err.status === 403;
+}
