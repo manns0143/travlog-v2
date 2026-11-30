@@ -1,0 +1,22 @@
+:host {
+  display: block;
+  position: relative;
+  background: #f4f3ef;
+}
+
+.canvas {
+  position: absolute;
+  inset: 0;
+}
+
+.map-error {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  top: 50%;
+  margin: 0;
+  transform: translateY(-50%);
+  text-align: center;
+  color: var(--tl-muted);
+  font-size: 15px;
+}
