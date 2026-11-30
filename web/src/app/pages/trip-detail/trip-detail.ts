@@ -1,9 +1,30 @@
-import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
-import { countryName, type CountryCode, type Trip } from '@travlog/shared';
+import {
+  Component,
+  OnInit,
+  afterRenderEffect,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+  untracked,
+} from '@angular/core';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import {
+  countryName,
+  tripDates,
+  type CountryCode,
+  type DayLines,
+  type Stop,
+  type Trip,
+} from '@travlog/shared';
+import { TripMap } from '../../components/trip-map/trip-map';
 import { apiErrorMessage, isNotFound } from '../../core/api-error';
 import { flagEmoji } from '../../core/countries';
-import { describeDates, tripTiming } from '../../core/dates';
+import { describeDates, todayIso, tripTiming } from '../../core/dates';
+import { ItineraryService } from '../../core/itinerary.service';
+import { dayChipLabel, dayTitle, stopMeta } from '../../core/itinerary-format';
+import { numberStops } from '../../core/maps/day-pins';
 import { MeService } from '../../core/me.service';
 import { roleLabel } from '../../core/roles';
 import { SharingService } from '../../core/sharing.service';
@@ -15,47 +36,118 @@ type PageState =
   | { kind: 'error'; message: string }
   | { kind: 'ok'; trip: Trip };
 
+/** The "day" that holds stops without a date. */
+const IDEAS = 'ideas';
+
 @Component({
   selector: 'tl-trip-detail',
-  imports: [RouterLink],
+  imports: [RouterLink, TripMap],
   templateUrl: './trip-detail.html',
   styleUrl: './trip-detail.scss',
 })
 export class TripDetailPage implements OnInit {
   /** From the URL /trips/:id */
   readonly id = input.required<string>();
+  /** From ?day=YYYY-MM-DD (or 'ideas') */
+  readonly day = input<string | undefined>();
 
   private readonly trips = inject(TripsService);
+  private readonly itinerary = inject(ItineraryService);
   private readonly sharing = inject(SharingService);
   private readonly meService = inject(MeService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
 
+  protected readonly IDEAS = IDEAS;
   protected readonly state = signal<PageState>({ kind: 'loading' });
+  protected readonly stops = signal<Stop[]>([]);
+  private readonly linesByDate = signal<Record<string, DayLines>>({});
+  protected readonly selectedStopId = signal<string | null>(null);
   protected readonly leaveError = signal<string | null>(null);
+
   protected readonly flag = flagEmoji;
   protected readonly countryName = (code: CountryCode) => countryName(code);
   protected readonly roleLabel = roleLabel;
   protected readonly describeDates = describeDates;
+  protected readonly dayChipLabel = dayChipLabel;
+  protected readonly dayTitle = dayTitle;
+  protected readonly stopMeta = stopMeta;
 
-  protected readonly myRole = computed(() => {
+  protected readonly trip = computed(() => {
     const s = this.state();
-    return s.kind === 'ok' ? s.trip.myRole : null;
+    return s.kind === 'ok' ? s.trip : null;
   });
 
+  protected readonly myRole = computed(() => this.trip()?.myRole ?? null);
   protected readonly canEdit = computed(
     () => this.myRole() === 'owner' || this.myRole() === 'editor',
   );
 
+  /** Every day of the trip, or none for a trip without dates. */
+  protected readonly days = computed(() => {
+    const t = this.trip();
+    return t?.startDate && t.endDate ? tripDates(t.startDate, t.endDate) : [];
+  });
+
+  /** ?day if valid; otherwise today during the trip, day 1 before it, the last day after (v1 rule). */
+  protected readonly selectedDate = computed(() => {
+    const days = this.days();
+    const wanted = this.day();
+    if (wanted && (wanted === IDEAS || days.includes(wanted))) return wanted;
+    if (days.length === 0) return IDEAS;
+    const today = todayIso();
+    if (days.includes(today)) return today;
+    return today < days[0]! ? days[0]! : days[days.length - 1]!;
+  });
+
+  protected readonly dayIndex = computed(() => this.days().indexOf(this.selectedDate()));
+
+  protected readonly dayStops = computed(() => {
+    const date = this.selectedDate();
+    return this.stops()
+      .filter((s) => (date === IDEAS ? s.date === null : s.date === date))
+      .sort((a, b) => a.order - b.order);
+  });
+
+  protected readonly numbers = computed(() => numberStops(this.dayStops()));
+  protected readonly ideasCount = computed(
+    () => this.stops().filter((s) => s.date === null).length,
+  );
+  protected readonly dayLines = computed(() => this.linesByDate()[this.selectedDate()] ?? null);
+
   protected readonly timingLabel = computed(() => {
-    const s = this.state();
-    if (s.kind !== 'ok') return null;
-    const timing = tripTiming(s.trip);
+    const t = this.trip();
+    if (!t) return null;
+    const timing = tripTiming(t);
     return timing === 'now' ? 'Happening now' : timing === 'upcoming' ? 'Upcoming' : null;
   });
 
+  constructor() {
+    // Load the lines for the selected day (once per day; ideas have no lines)
+    effect(() => {
+      const t = this.trip();
+      const date = this.selectedDate();
+      if (!t || date === IDEAS) return;
+      untracked(() => void this.loadLines(t.id, date));
+    });
+
+    // Keep the selected day chip in view
+    afterRenderEffect(() => {
+      this.selectedDate();
+      document
+        .querySelector('.chips .chip.on')
+        ?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+    });
+  }
+
   async ngOnInit(): Promise<void> {
     try {
-      this.state.set({ kind: 'ok', trip: await this.trips.get(this.id()) });
+      const [trip, stops] = await Promise.all([
+        this.trips.get(this.id()),
+        this.itinerary.list(this.id()),
+      ]);
+      this.stops.set(stops);
+      this.state.set({ kind: 'ok', trip });
     } catch (err) {
       this.state.set(
         isNotFound(err) ? { kind: 'not-found' } : { kind: 'error', message: apiErrorMessage(err) },
@@ -63,15 +155,41 @@ export class TripDetailPage implements OnInit {
     }
   }
 
+  private async loadLines(tripId: string, date: string): Promise<void> {
+    if (this.linesByDate()[date]) return;
+    try {
+      const lines = await this.itinerary.lines(tripId, date);
+      this.linesByDate.update((all) => ({ ...all, [date]: lines }));
+    } catch {
+      // Lines are a nice-to-have: the pins and the list still work without them
+    }
+  }
+
+  protected selectDay(date: string): void {
+    this.selectedStopId.set(null);
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { day: date },
+      replaceUrl: true,
+    });
+  }
+
+  protected selectStop(stopId: string): void {
+    this.selectedStopId.set(stopId);
+    document
+      .getElementById(`stop-${stopId}`)
+      ?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+
   protected async leave(): Promise<void> {
-    const s = this.state();
+    const trip = this.trip();
     const me = this.meService.me();
-    if (s.kind !== 'ok' || !me) return;
-    if (!confirm(`Leave “${s.trip.name}”? You’ll need a new invite to rejoin.`)) return;
+    if (!trip || !me) return;
+    if (!confirm(`Leave “${trip.name}”? You’ll need a new invite to rejoin.`)) return;
 
     this.leaveError.set(null);
     try {
-      await this.sharing.removeMember(s.trip.id, me.id);
+      await this.sharing.removeMember(trip.id, me.id);
       await this.router.navigateByUrl('/', { replaceUrl: true });
     } catch (err) {
       this.leaveError.set(apiErrorMessage(err));

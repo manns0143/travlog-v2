@@ -1,68 +1,156 @@
 @let s = state();
-<main class="screen">
-  <nav class="topbar">
-    <a class="back" routerLink="/">‹ Trips</a>
-    @if (canEdit()) {
-      <a class="action" [routerLink]="['/trips', id(), 'edit']">Edit</a>
-    }
-  </nav>
+<div class="page">
+  <div class="map-area">
+    <tl-trip-map
+      class="map"
+      [stops]="dayStops()"
+      [lines]="dayLines()"
+      [selectedId]="selectedStopId()"
+      (stopSelected)="selectStop($event)"
+    />
+    <nav class="float-nav">
+      <a class="float-button" routerLink="/">‹ Trips</a>
+      @if (canEdit()) {
+        <a class="float-button" [routerLink]="['/trips', id(), 'edit']">Edit</a>
+      }
+    </nav>
+  </div>
 
-  @if (s.kind === 'loading') {
-    <p class="state">Loading…</p>
-  } @else if (s.kind === 'not-found') {
-    <p class="state">This trip doesn’t exist, or you’re not part of it.</p>
-  } @else if (s.kind === 'error') {
-    <p class="state">{{ s.message }}</p>
-  } @else {
-    @let trip = s.trip;
-    <header class="hero">
-      <div class="big-flag" aria-hidden="true">{{ flag(trip.destination) }}</div>
-      <h1 class="large-title">{{ trip.name }}</h1>
-      <p class="muted">
-        {{ flag(trip.origin) }} {{ countryName(trip.origin) }} → {{ countryName(trip.destination) }}
-      </p>
-      <p class="muted">
-        {{ describeDates(trip) }}
-        @if (timingLabel()) {
-          <span class="badge">{{ timingLabel() }}</span>
-        }
-      </p>
-    </header>
+  <section class="panel">
+    @if (s.kind === 'loading') {
+      <p class="state-small">Loading…</p>
+    } @else if (s.kind === 'not-found') {
+      <p class="state-small">This trip doesn’t exist, or you’re not part of it.</p>
+    } @else if (s.kind === 'error') {
+      <p class="state-small">{{ s.message }}</p>
+    } @else {
+      @let trip = s.trip;
+      <header class="head">
+        <h1 class="title">{{ flag(trip.destination) }} {{ trip.name }}</h1>
+        <p class="sub">
+          {{ countryName(trip.origin) }} → {{ countryName(trip.destination) }} ·
+          {{ describeDates(trip) }}
+          @if (timingLabel()) {
+            <span class="badge-now">{{ timingLabel() }}</span>
+          }
+        </p>
+      </header>
 
-    <p class="section-label">People · {{ trip.members.length }}</p>
-    <div class="group">
-      @for (m of trip.members; track m.userId) {
-        <div class="row member">
-          <span class="avatar">
-            @if (m.photoUrl) {
-              <img [src]="m.photoUrl" alt="" referrerpolicy="no-referrer" />
-            } @else {
-              <span>{{ m.name.charAt(0).toUpperCase() }}</span>
+      @if (days().length > 0) {
+        <div class="chips" role="tablist" aria-label="Days">
+          @for (date of days(); track date; let i = $index) {
+            <button
+              type="button"
+              class="chip"
+              role="tab"
+              [class.on]="date === selectedDate()"
+              [attr.aria-selected]="date === selectedDate()"
+              (click)="selectDay(date)"
+            >
+              <b>Day {{ i + 1 }}</b> · {{ dayChipLabel(date) }}
+            </button>
+          }
+          <button
+            type="button"
+            class="chip"
+            role="tab"
+            [class.on]="selectedDate() === IDEAS"
+            [attr.aria-selected]="selectedDate() === IDEAS"
+            (click)="selectDay(IDEAS)"
+          >
+            Ideas
+            @if (ideasCount() > 0) {
+              · {{ ideasCount() }}
             }
-          </span>
-          <span class="who">{{ m.name }}</span>
-          <span class="value">{{ roleLabel(m.role) }}</span>
+          </button>
         </div>
       }
-      @if (myRole() === 'owner') {
-        <a class="row" [routerLink]="['/trips', trip.id, 'people']">
-          <span class="link-text">Manage people & invites</span>
-          <span class="chevron">›</span>
-        </a>
-      }
-    </div>
 
-    <p class="footnote">The map, itinerary and pins for this trip arrive in a later update.</p>
-
-    @if (myRole() !== 'owner') {
-      <div class="group leave">
-        <div class="row">
-          <button class="row-button danger" type="button" (click)="leave()">Leave trip</button>
-        </div>
+      <div class="day-head">
+        @if (selectedDate() === IDEAS) {
+          <h2>{{ days().length > 0 ? 'Ideas' : 'Places' }}</h2>
+          <p class="muted">
+            {{ days().length > 0 ? 'Places without a day yet' : 'Places on this trip' }}
+          </p>
+        } @else {
+          <h2>Day {{ dayIndex() + 1 }}</h2>
+          <p class="muted">
+            {{ dayTitle(selectedDate()) }} · {{ dayStops().length }}
+            {{ dayStops().length === 1 ? 'stop' : 'stops' }}
+          </p>
+        }
       </div>
-      @if (leaveError()) {
-        <p class="footnote danger" role="alert">{{ leaveError() }}</p>
+
+      <ul class="stops">
+        @for (stop of dayStops(); track stop.id) {
+          <li [id]="'stop-' + stop.id">
+            <button
+              type="button"
+              class="stop"
+              [class.lit]="stop.id === selectedStopId()"
+              (click)="selectStop(stop.id)"
+            >
+              @if (stop.kind === 'hotel') {
+                <span class="badge hotel" aria-label="Hotel">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                      d="M3 7v12h2v-3h14v3h2v-7a3 3 0 0 0-3-3h-7v5H5V7zm4.5 5a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"
+                    />
+                  </svg>
+                </span>
+              } @else {
+                <span class="badge">{{ numbers().get(stop.id) }}</span>
+              }
+              <span class="txt">
+                <span class="name">{{ stop.name }}</span>
+                @if (stopMeta(stop)) {
+                  <span class="meta">{{ stopMeta(stop) }}</span>
+                }
+              </span>
+              @if (stop.time) {
+                <span class="time">{{ stop.time }}</span>
+              }
+            </button>
+          </li>
+        } @empty {
+          <li class="empty">No stops for this day yet.</li>
+        }
+      </ul>
+      <p class="footnote">Adding and editing stops arrives in the next update.</p>
+
+      <p class="section-label">People · {{ trip.members.length }}</p>
+      <div class="group">
+        @for (m of trip.members; track m.userId) {
+          <div class="row member">
+            <span class="avatar">
+              @if (m.photoUrl) {
+                <img [src]="m.photoUrl" alt="" referrerpolicy="no-referrer" />
+              } @else {
+                <span>{{ m.name.charAt(0).toUpperCase() }}</span>
+              }
+            </span>
+            <span class="who">{{ m.name }}</span>
+            <span class="value">{{ roleLabel(m.role) }}</span>
+          </div>
+        }
+        @if (myRole() === 'owner') {
+          <a class="row" [routerLink]="['/trips', trip.id, 'people']">
+            <span class="link-text">Manage people & invites</span>
+            <span class="chevron">›</span>
+          </a>
+        }
+      </div>
+
+      @if (myRole() !== 'owner') {
+        <div class="group leave">
+          <div class="row">
+            <button class="row-button danger" type="button" (click)="leave()">Leave trip</button>
+          </div>
+        </div>
+        @if (leaveError()) {
+          <p class="footnote danger" role="alert">{{ leaveError() }}</p>
+        }
       }
     }
-  }
-</main>
+  </section>
+</div>
