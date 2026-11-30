@@ -13,7 +13,7 @@
     <p class="section-label">Invite as</p>
     <div class="group">
       <div class="row">
-        <button class="row-button choice" type="button" (click)="inviteRole.set('editor')">
+        <button class="row-button choice" type="button" (click)="chooseRole('editor')">
           <span>Can edit</span>
           @if (inviteRole() === 'editor') {
             <span class="check">✓</span>
@@ -21,7 +21,7 @@
         </button>
       </div>
       <div class="row">
-        <button class="row-button choice" type="button" (click)="inviteRole.set('viewer')">
+        <button class="row-button choice" type="button" (click)="chooseRole('viewer')">
           <span>View only</span>
           @if (inviteRole() === 'viewer') {
             <span class="check">✓</span>
@@ -33,29 +33,35 @@
       Can edit: add places, notes and change the plan. View only: see everything, change nothing.
     </p>
 
-    @if (newLink(); as link) {
-      <div class="group link">
+    @if (link(); as l) {
+      <div class="group ready">
         <div class="row">
-          <input
-            class="full"
-            type="text"
-            readonly
-            aria-label="Invite link"
-            [value]="link.url"
-            (focus)="selectAll($event)"
-          />
+          <span>🔗 Link ready</span>
+          <span class="value">{{ roleLabel(l.role) }} · 7 days</span>
         </div>
       </div>
-      <button class="button-primary" type="button" (click)="share()">Share link</button>
+
+      <div class="actions">
+        @if (canShare) {
+          <button class="button-primary" type="button" (click)="share()">Share…</button>
+        }
+        <button
+          type="button"
+          [class.button-primary]="!canShare"
+          [class.button-secondary]="canShare"
+          (click)="copy()"
+        >
+          {{ copied() ? 'Copied ✓' : 'Copy link' }}
+        </button>
+      </div>
+
+      @if (note()) {
+        <p class="footnote" role="status">{{ note() }}</p>
+      }
       <p class="footnote">
-        {{
-          shareNote() ??
-            'Anyone with this link can join as “' + roleLabel(link.role) + '” for 7 days.'
-        }}
+        Anyone with this link can join as “{{ roleLabel(l.role) }}” until it expires or you cancel
+        it below.
       </p>
-      <button class="text-button" type="button" (click)="newLink.set(null)">
-        Create another link
-      </button>
     } @else {
       <button class="button-primary" type="button" (click)="createLink()" [disabled]="busy()">
         {{ busy() ? 'Creating…' : 'Create invite link' }}
