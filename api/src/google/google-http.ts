@@ -164,13 +164,14 @@ export function createGoogleApi(serverKey: string, fetchFn: typeof fetch = fetch
       };
     },
 
-    async computeRoute({ from, to, mode }: RouteInput) {
+    async computeRoute({ from, to, via, mode }: RouteInput) {
       const data = await call<RoutesResponse>(ROUTES, {
         method: 'POST',
         fieldMask: 'routes.distanceMeters,routes.duration,routes.polyline.encodedPolyline',
         body: {
           origin: waypoint(from),
           destination: waypoint(to),
+          ...(via && via.length > 0 ? { intermediates: via.map(waypoint) } : {}),
           ...GOOGLE_MODE[mode],
           polylineEncoding: 'ENCODED_POLYLINE',
         },

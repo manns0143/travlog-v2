@@ -9,6 +9,7 @@ import { logger } from './logger.ts';
 import { directionsRouter } from './routes/directions.routes.ts';
 import { healthRouter } from './routes/health.routes.ts';
 import { invitesRouter } from './routes/invites.routes.ts';
+import { linesRouter } from './routes/lines.routes.ts';
 import { mapsRouter } from './routes/maps.routes.ts';
 import { meRouter } from './routes/me.routes.ts';
 import { placesRouter } from './routes/places.routes.ts';
@@ -51,6 +52,7 @@ export function createApp({
   app.use('/invites', invitesRouter(verifyToken));
   app.use('/places', placesRouter(verifyToken, google));
   app.use('/routes', directionsRouter(verifyToken, google));
+  app.use('/lines', linesRouter(verifyToken, google));
   app.use('/maps', mapsRouter(verifyToken, googleBrowserKey));
 
   app.use((_req: Request, res: Response) => {

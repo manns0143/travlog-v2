@@ -17,6 +17,8 @@ export interface AutocompleteInput {
 export interface RouteInput {
   from: LatLng;
   to: LatLng;
+  /** Stops in between, in order (at most 10 keeps Google's cheaper price). */
+  via?: LatLng[];
   mode: RouteMode;
 }
 

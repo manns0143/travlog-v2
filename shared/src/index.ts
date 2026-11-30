@@ -580,3 +580,21 @@ export function tripDates(startDate: IsoDate, endDate: IsoDate): IsoDate[] {
   }
   return days;
 }
+
+/* ---------- Drawing a day on the map ---------- */
+
+/** One line on the map. Road lines follow the streets; the rest are drawn straight or as arcs. */
+export type LineSegment =
+  | {
+      type: 'road';
+      points: LatLng[];
+      /** Google's route, or null = draw a dashed straight line instead */
+      polyline: string | null;
+    }
+  | { type: 'boat' | 'cable' | 'flight'; from: LatLng; to: LatLng };
+
+/** GET /lines/:tripId?date=… */
+export interface DayLines {
+  date: IsoDate;
+  segments: LineSegment[];
+}
