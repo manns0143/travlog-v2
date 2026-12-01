@@ -25,3 +25,27 @@ export const baseTrip: Trip = {
   createdAt: '2026-10-01T00:00:00.000Z',
   updatedAt: '2026-10-01T00:00:00.000Z',
 };
+
+import type { Stop } from '@travlog/shared';
+
+/** A stop on the test trip. Override what a test needs. */
+export function makeStop(overrides: Partial<Stop> & { id: string }): Stop {
+  return {
+    tripId: 'trip-1',
+    date: '2026-11-07',
+    order: 0,
+    name: overrides.id,
+    placeId: null,
+    address: null,
+    location: { lat: 21.03, lng: 105.85 },
+    kind: 'destination',
+    arriveBy: null,
+    time: null,
+    flight: null,
+    note: null,
+    createdBy: 'user-1',
+    createdAt: '2026-10-01T00:00:00.000Z',
+    updatedAt: '2026-10-01T00:00:00.000Z',
+    ...overrides,
+  };
+}

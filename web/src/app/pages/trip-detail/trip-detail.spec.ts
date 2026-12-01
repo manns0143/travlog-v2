@@ -1,0 +1,116 @@
+import { Component, input, output, signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { RouterLink, provideRouter, withComponentInputBinding } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import type { DayLines, Stop, Trip } from '@travlog/shared';
+import { todayIso } from '../../core/dates';
+import { ItineraryService } from '../../core/itinerary.service';
+import { MeService } from '../../core/me.service';
+import { SharingService } from '../../core/sharing.service';
+import { TripsService } from '../../core/trips.service';
+import { baseMe, baseTrip, makeStop } from '../../../testing/fixtures';
+import { TripDetailPage } from './trip-detail';
+
+/** Stands in for the real Google map: same inputs and output, draws nothing. */
+@Component({ selector: 'tl-trip-map', template: '' })
+class FakeTripMap {
+  readonly stops = input<Stop[]>([]);
+  readonly lines = input<DayLines | null>(null);
+  readonly selectedId = input<string | null>(null);
+  readonly padding = input<unknown>(null);
+  readonly stopSelected = output<string>();
+}
+
+function inDays(n: number): string {
+  const date = new Date();
+  date.setDate(date.getDate() + n);
+  return todayIso(date);
+}
+
+async function open(trip: Trip, stops: Stop[], url = `/trips/${trip.id}`) {
+  const lines = vi.fn(async (_tripId: string, date: string): Promise<DayLines> => ({
+    date,
+    segments: [],
+  }));
+
+  TestBed.configureTestingModule({
+    providers: [
+      provideRouter(
+        [{ path: 'trips/:id', component: TripDetailPage }],
+        withComponentInputBinding(),
+      ),
+      { provide: TripsService, useValue: { get: async () => trip } },
+      { provide: ItineraryService, useValue: { list: async () => stops, lines } },
+      { provide: SharingService, useValue: {} },
+      { provide: MeService, useValue: { me: signal(baseMe) } },
+    ],
+  });
+  TestBed.overrideComponent(TripDetailPage, { set: { imports: [RouterLink, FakeTripMap] } });
+
+  const harness = await RouterTestingHarness.create();
+  await harness.navigateByUrl(url, TripDetailPage);
+
+  const until = (check: (el: HTMLElement) => void) =>
+    vi.waitFor(() => {
+      harness.detectChanges();
+      check(harness.routeNativeElement!);
+    });
+
+  return { harness, lines, until };
+}
+
+const heading = (el: HTMLElement) => el.querySelector('.day-head h2')?.textContent?.trim();
+
+describe('TripDetailPage', () => {
+  beforeEach(() => {
+    Element.prototype.scrollIntoView = vi.fn(); // the test browser doesn't have it
+  });
+
+  it('opens on today’s day while the trip is on', async () => {
+    const { until } = await open({ ...baseTrip, startDate: inDays(-1), endDate: inDays(1) }, []);
+    await until((el) => expect(heading(el)).toBe('Day 2'));
+  });
+
+  it('opens on day 1 before the trip', async () => {
+    const { until } = await open({ ...baseTrip, startDate: inDays(5), endDate: inDays(7) }, []);
+    await until((el) => expect(heading(el)).toBe('Day 1'));
+  });
+
+  it('opens on the last day after the trip', async () => {
+    const { until } = await open({ ...baseTrip, startDate: inDays(-10), endDate: inDays(-8) }, []);
+    await until((el) => expect(heading(el)).toBe('Day 3'));
+  });
+
+  it('follows ?day=, and lists stops without a day under Ideas', async () => {
+    const stops = [
+      makeStop({ id: 'a', date: '2026-11-09', name: 'Tam Coc' }),
+      makeStop({ id: 'b', date: null, name: 'Sapa (maybe)' }),
+    ];
+    const { harness, until } = await open(baseTrip, stops, '/trips/trip-1?day=2026-11-09');
+    await until((el) => {
+      expect(heading(el)).toBe('Day 3');
+      expect(el.textContent).toContain('Tam Coc');
+    });
+
+    await harness.navigateByUrl('/trips/trip-1?day=ideas');
+    await until((el) => {
+      expect(heading(el)).toBe('Ideas');
+      expect(el.textContent).toContain('Sapa (maybe)');
+      expect(el.textContent).not.toContain('Tam Coc');
+    });
+  });
+
+  it('numbers the day’s stops, shows hotels with a bed, and loads that day’s lines', async () => {
+    const stops = [
+      makeStop({ id: 'h', kind: 'hotel', order: 0 }),
+      makeStop({ id: 'a', order: 1 }),
+      makeStop({ id: 'b', order: 2 }),
+    ];
+    const { lines, until } = await open(baseTrip, stops, '/trips/trip-1?day=2026-11-07');
+    await until((el) => {
+      const badges = [...el.querySelectorAll('.stops .badge')].map((b) => b.textContent?.trim());
+      expect(badges).toEqual(['', '1', '2']);
+    });
+    expect(lines).toHaveBeenCalledWith('trip-1', '2026-11-07');
+  });
+});
