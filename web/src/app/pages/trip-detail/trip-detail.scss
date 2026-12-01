@@ -281,3 +281,18 @@
   text-align: center;
   color: var(--tl-muted);
 }
+
+.add-stop {
+  display: block;
+  margin-top: 12px;
+  padding: 13px 16px;
+  border-radius: 12px;
+  background: var(--tl-card);
+  color: var(--tl-accent);
+  font-size: 17px;
+  text-decoration: none;
+
+  &:active {
+    background: var(--tl-fill);
+  }
+}

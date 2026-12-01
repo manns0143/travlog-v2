@@ -1,0 +1,126 @@
+.search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  margin-top: 16px;
+  padding: 0 10px;
+  border-radius: 10px;
+  background: rgba(118, 118, 128, 0.12);
+
+  svg {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    fill: var(--tl-muted);
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    font-size: 17px;
+    outline: none;
+  }
+}
+
+.results {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+
+  li + li .result::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 16px;
+    right: 0;
+    height: 0.5px;
+    background: var(--tl-separator);
+  }
+}
+
+.result {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 10px 16px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+
+  &:active {
+    background: rgba(0, 122, 255, 0.08);
+  }
+
+  .muted {
+    font-size: 14px;
+  }
+}
+
+.result-name {
+  font-size: 17px;
+}
+
+.powered {
+  text-align: right;
+}
+
+.place {
+  margin-top: 16px;
+
+  .row {
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
+}
+
+.place-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+
+  .muted {
+    font-size: 14px;
+  }
+}
+
+.change {
+  width: auto;
+  min-height: auto;
+}
+
+.row input.full {
+  text-align: left;
+  text-align-last: left;
+  color: var(--tl-text);
+}
+
+/* iOS segmented control */
+.segmented {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  padding: 2px;
+  border-radius: 9px;
+  background: rgba(118, 118, 128, 0.12);
+
+  button {
+    height: 32px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+
+    &.on {
+      background: #fff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+      font-weight: 600;
+    }
+  }
+}

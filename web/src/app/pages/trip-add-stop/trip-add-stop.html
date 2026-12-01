@@ -1,0 +1,159 @@
+<main class="screen">
+  <nav class="topbar">
+    <a class="back" [routerLink]="['/trips', id()]" [queryParams]="{ day: day() }">Cancel</a>
+  </nav>
+  <h1 class="large-title">Add a stop</h1>
+
+  @if (loadError()) {
+    <p class="state">{{ loadError() }}</p>
+  } @else if (picked(); as p) {
+    <!-- Step 2: details -->
+    <div class="group place">
+      <div class="row">
+        <span class="place-text">
+          <strong>{{ p.suggestion.name }}</strong>
+          <span class="muted">{{ p.place.address || p.suggestion.secondary }}</span>
+        </span>
+        <button class="row-button change" type="button" (click)="changePlace()">Change</button>
+      </div>
+    </div>
+
+    <p class="section-label">Name</p>
+    <div class="group">
+      <label class="row">
+        <input
+          class="full"
+          type="text"
+          maxlength="100"
+          aria-label="Name"
+          [value]="name()"
+          (input)="name.set(targetValue($event))"
+        />
+      </label>
+    </div>
+
+    <p class="section-label">Type</p>
+    <div class="segmented" role="radiogroup" aria-label="Type">
+      @for (option of KIND_OPTIONS; track option.value) {
+        <button
+          type="button"
+          role="radio"
+          [class.on]="kind() === option.value"
+          [attr.aria-checked]="kind() === option.value"
+          (click)="kind.set(option.value)"
+        >
+          {{ option.label }}
+        </button>
+      }
+    </div>
+
+    <p class="section-label">When</p>
+    <div class="group">
+      <label class="row">
+        <span>Day</span>
+        <select aria-label="Day" (change)="date.set(targetValue($event))">
+          @for (d of days(); track d; let i = $index) {
+            <option [value]="d" [selected]="d === date()">
+              Day {{ i + 1 }} · {{ dayChipLabel(d) }}
+            </option>
+          }
+          <option [value]="IDEAS" [selected]="date() === IDEAS">Ideas (no day yet)</option>
+        </select>
+      </label>
+      <label class="row">
+        <span>Time</span>
+        <input
+          type="time"
+          aria-label="Time"
+          [value]="time()"
+          (input)="time.set(targetValue($event))"
+        />
+      </label>
+      <label class="row">
+        <span>Getting there</span>
+        <select aria-label="Getting there" (change)="arriveBy.set($any(targetValue($event)))">
+          @for (mode of LEG_MODES; track mode) {
+            <option [value]="mode" [selected]="mode === arriveBy()">{{ LEG_LABELS[mode] }}</option>
+          }
+        </select>
+      </label>
+    </div>
+
+    @if (arriveBy() === 'flight') {
+      <p class="section-label">Flight</p>
+      <div class="group">
+        <label class="row">
+          <span>Number</span>
+          <input
+            type="text"
+            maxlength="12"
+            placeholder="VN1233"
+            [value]="flightNumber()"
+            (input)="flightNumber.set(targetValue($event))"
+          />
+        </label>
+        <label class="row">
+          <span>Departs</span>
+          <input type="time" [value]="departs()" (input)="departs.set(targetValue($event))" />
+        </label>
+        <label class="row">
+          <span>Arrives</span>
+          <input type="time" [value]="arrives()" (input)="arrives.set(targetValue($event))" />
+        </label>
+      </div>
+    }
+
+    @if (saveError()) {
+      <p class="footnote danger" role="alert">{{ saveError() }}</p>
+    }
+    <button
+      class="button-primary"
+      type="button"
+      (click)="save()"
+      [disabled]="!canSave() || saving()"
+    >
+      {{ saving() ? 'Adding…' : 'Add to trip' }}
+    </button>
+  } @else {
+    <!-- Step 1: search -->
+    <label class="search">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path
+          d="M10 3a7 7 0 0 1 5.6 11.2l4.6 4.6-1.4 1.4-4.6-4.6A7 7 0 1 1 10 3zm0 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"
+        />
+      </svg>
+      <input
+        type="search"
+        autocomplete="off"
+        placeholder="Search places in {{ destinationName() }}"
+        aria-label="Search places"
+        [value]="query()"
+        (input)="onType($event)"
+      />
+    </label>
+
+    @if (searchError()) {
+      <p class="footnote danger" role="alert">{{ searchError() }}</p>
+    } @else if (query().trim().length < 2) {
+      <p class="footnote">Type at least 2 letters: a sight, a café, a hotel…</p>
+    } @else if (searching() && results().length === 0) {
+      <p class="footnote">Searching…</p>
+    } @else if (results().length === 0) {
+      <p class="footnote">No places found. Try another spelling.</p>
+    }
+
+    @if (results().length > 0) {
+      <ul class="group results">
+        @for (r of results(); track r.placeId) {
+          <li>
+            <button class="result" type="button" (click)="pick(r)">
+              <span class="result-name">{{ r.name }}</span>
+              <span class="muted">{{ r.secondary }}</span>
+            </button>
+          </li>
+        }
+      </ul>
+      <p class="footnote powered">Powered by Google</p>
+    }
+  }
+</main>
