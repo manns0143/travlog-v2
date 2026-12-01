@@ -617,7 +617,11 @@ export type TripLiveEvent =
   | { type: 'member.removed'; userId: string }
   | { type: 'stop.upserted'; stop: Stop }
   | { type: 'stop.deleted'; stopId: string }
-  | { type: 'stops.replaced'; stops: Stop[] };
+  | { type: 'stops.replaced'; stops: Stop[] }
+  | { type: 'pin.upserted'; pin: Pin }
+  | { type: 'pin.deleted'; pinId: string }
+  | { type: 'note.upserted'; note: Note }
+  | { type: 'note.deleted'; noteId: string };
 
 /** What arrives over the live connection: the event plus who did it and when. */
 export type TripLiveMessage = TripLiveEvent & {
@@ -625,3 +629,78 @@ export type TripLiveMessage = TripLiveEvent & {
   by: EventActor;
   at: string;
 };
+
+/* ---------- Shared pins ---------- */
+
+export const PIN_CATEGORIES = ['sight', 'food', 'shop', 'hotel'] as const;
+export type PinCategory = (typeof PIN_CATEGORIES)[number];
+
+export interface Pin {
+  id: string;
+  tripId: string;
+  name: string;
+  note: string | null;
+  category: PinCategory;
+  placeId: string | null;
+  address: string | null;
+  location: LatLng;
+  /** Only this person can edit it (the owner may also delete it). */
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreatePinRequest {
+  name: string;
+  location: LatLng;
+  /** Defaults to 'sight'. */
+  category?: PinCategory;
+  note?: string | null;
+  placeId?: string | null;
+  address?: string | null;
+}
+
+/** A pin's place can't move; delete it and add a new one instead. */
+export interface UpdatePinRequest {
+  name?: string;
+  category?: PinCategory;
+  note?: string | null;
+}
+
+/* ---------- Notes (shared checklists) ---------- */
+
+export interface NoteItem {
+  id: string;
+  text: string;
+  done: boolean;
+  createdBy: string;
+  createdAt: string;
+}
+
+export interface Note {
+  id: string;
+  tripId: string;
+  title: string;
+  items: NoteItem[];
+  /** Only this person can delete the whole note. */
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateNoteRequest {
+  title?: string;
+}
+
+export interface UpdateNoteRequest {
+  title: string;
+}
+
+export interface AddNoteItemRequest {
+  text: string;
+}
+
+export interface UpdateNoteItemRequest {
+  text?: string;
+  done?: boolean;
+}

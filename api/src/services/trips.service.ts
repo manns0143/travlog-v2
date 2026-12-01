@@ -11,6 +11,7 @@ import { HttpError } from '../errors.ts';
 import type { TripRecord } from '../models/trip.model.ts';
 import type { UserRecord } from '../models/user.model.ts';
 import { deleteStopsOfTrip, shiftStopDates } from '../repositories/stop.repository.ts';
+import { deletePinsOfTrip } from '../repositories/pin.repository.ts';
 import {
   deleteTripById,
   findTripsForUser,
@@ -113,4 +114,5 @@ export async function updateTrip(
 export async function deleteTrip(trip: TripRecord): Promise<void> {
   await deleteTripById(trip._id);
   await deleteStopsOfTrip(trip._id);
+  await deletePinsOfTrip(trip._id);
 }
