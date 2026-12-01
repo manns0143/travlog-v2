@@ -1,5 +1,6 @@
 import {
   Component,
+  OnDestroy,
   OnInit,
   afterRenderEffect,
   computed,
@@ -17,6 +18,7 @@ import {
   type DayLines,
   type Stop,
   type Trip,
+  type TripLiveMessage,
 } from '@travlog/shared';
 import { TripMap } from '../../components/trip-map/trip-map';
 import { apiErrorMessage, isNotFound } from '../../core/api-error';
@@ -24,10 +26,13 @@ import { flagEmoji } from '../../core/countries';
 import { describeDates, todayIso, tripTiming } from '../../core/dates';
 import { ItineraryService } from '../../core/itinerary.service';
 import { dayChipLabel, dayTitle, stopMeta } from '../../core/itinerary-format';
+import { applyLiveStops, describeLiveEvent } from '../../core/live/apply-live';
+import { LiveService } from '../../core/live/live.service';
 import { numberStops } from '../../core/maps/day-pins';
 import { MeService } from '../../core/me.service';
 import { roleLabel } from '../../core/roles';
 import { SharingService } from '../../core/sharing.service';
+import { ToastService } from '../../core/toast.service';
 import { TripsService } from '../../core/trips.service';
 
 type PageState =
@@ -45,7 +50,7 @@ const IDEAS = 'ideas';
   templateUrl: './trip-detail.html',
   styleUrl: './trip-detail.scss',
 })
-export class TripDetailPage implements OnInit {
+export class TripDetailPage implements OnInit, OnDestroy {
   /** From the URL /trips/:id */
   readonly id = input.required<string>();
   /** From ?day=YYYY-MM-DD (or 'ideas') */
@@ -55,8 +60,10 @@ export class TripDetailPage implements OnInit {
   private readonly itinerary = inject(ItineraryService);
   private readonly sharing = inject(SharingService);
   private readonly meService = inject(MeService);
+  private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  protected readonly live = inject(LiveService);
 
   protected readonly IDEAS = IDEAS;
   protected readonly state = signal<PageState>({ kind: 'loading' });
@@ -64,6 +71,8 @@ export class TripDetailPage implements OnInit {
   private readonly linesByDate = signal<Record<string, DayLines>>({});
   protected readonly selectedStopId = signal<string | null>(null);
   protected readonly leaveError = signal<string | null>(null);
+
+  private stopWatching: (() => void) | null = null;
 
   protected readonly flag = flagEmoji;
   protected readonly countryName = (code: CountryCode) => countryName(code);
@@ -148,12 +157,97 @@ export class TripDetailPage implements OnInit {
       ]);
       this.stops.set(stops);
       this.state.set({ kind: 'ok', trip });
+
+      // From now on, friends' changes arrive live
+      this.stopWatching = this.live.watchTrip(trip.id, {
+        onEvent: (message) => this.onLive(message),
+        onAccessLost: () => this.lose('You no longer have access to this trip.'),
+      });
     } catch (err) {
       this.state.set(
         isNotFound(err) ? { kind: 'not-found' } : { kind: 'error', message: apiErrorMessage(err) },
       );
     }
   }
+
+  ngOnDestroy(): void {
+    this.stopWatching?.();
+  }
+
+  /* ---------- Live updates ---------- */
+
+  private onLive(message: TripLiveMessage): void {
+    const before = this.stops();
+    const fromSomeoneElse = message.by.userId !== this.meService.me()?.id;
+
+    const update = applyLiveStops(before, message);
+    if (update) {
+      this.stops.set(update.stops);
+      this.refreshLines(update.touched);
+    }
+
+    switch (message.type) {
+      case 'trip.updated': {
+        const current = this.trip();
+        if (current) {
+          const datesMoved =
+            current.startDate !== message.trip.startDate ||
+            current.endDate !== message.trip.endDate;
+          // Events never carry roles: keep my own
+          this.state.set({ kind: 'ok', trip: { ...message.trip, myRole: current.myRole } });
+          if (datesMoved) this.refreshLines('all');
+        }
+        break;
+      }
+      case 'members.changed':
+        void this.reloadTrip(); // my own role may have changed
+        break;
+      case 'trip.deleted':
+        this.lose(fromSomeoneElse ? `${message.by.name} deleted this trip.` : 'Trip deleted.');
+        return;
+    }
+
+    if (fromSomeoneElse) {
+      const text = describeLiveEvent(message, before);
+      if (text) this.toast.show(text);
+    }
+  }
+
+  /** Forget the lines of changed days, and redraw the one on screen. */
+  private refreshLines(touched: (string | null)[] | 'all'): void {
+    const trip = this.trip();
+    if (!trip) return;
+    if (touched === 'all') {
+      this.linesByDate.set({});
+    } else {
+      this.linesByDate.update((all) => {
+        const copy = { ...all };
+        for (const date of touched) if (date) delete copy[date];
+        return copy;
+      });
+    }
+    const selected = this.selectedDate();
+    if (selected !== IDEAS && (touched === 'all' || touched.includes(selected))) {
+      void this.loadLines(trip.id, selected);
+    }
+  }
+
+  private async reloadTrip(): Promise<void> {
+    try {
+      this.state.set({ kind: 'ok', trip: await this.trips.get(this.id()) });
+    } catch (err) {
+      if (isNotFound(err)) this.lose('You no longer have access to this trip.');
+    }
+  }
+
+  private lose(message: string): void {
+    this.stopWatching?.();
+    this.stopWatching = null;
+    this.toast.show(message);
+    void this.router.navigateByUrl('/', { replaceUrl: true });
+  }
+
+  /* ---------- Page actions ---------- */
 
   private async loadLines(tripId: string, date: string): Promise<void> {
     if (this.linesByDate()[date]) return;
@@ -190,6 +284,8 @@ export class TripDetailPage implements OnInit {
     this.leaveError.set(null);
     try {
       await this.sharing.removeMember(trip.id, me.id);
+      this.stopWatching?.();
+      this.stopWatching = null;
       await this.router.navigateByUrl('/', { replaceUrl: true });
     } catch (err) {
       this.leaveError.set(apiErrorMessage(err));

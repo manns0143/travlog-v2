@@ -33,6 +33,11 @@
           @if (timingLabel()) {
             <span class="badge-now">{{ timingLabel() }}</span>
           }
+          @if (live.status() === 'live') {
+            <span class="live on" title="Friends’ changes appear instantly">● Live</span>
+          } @else if (live.status() === 'connecting') {
+            <span class="live">Connecting…</span>
+          }
         </p>
       </header>
 

@@ -314,3 +314,15 @@
   font-size: 15px;
   text-decoration: none;
 }
+
+.live {
+  display: inline-block;
+  margin-left: 6px;
+  color: #ff9500;
+  font-size: 13px;
+  font-weight: 600;
+
+  &.on {
+    color: #34c759;
+  }
+}
