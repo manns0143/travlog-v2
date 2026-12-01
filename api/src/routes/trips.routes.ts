@@ -22,6 +22,7 @@ import { parseBody } from '../validation/parse.ts';
 import { createTripSchema, updateTripSchema } from '../validation/trips.schema.ts';
 import { registerStopRoutes } from './stops.routes.ts';
 import { registerPinRoutes } from './pins.routes.ts';
+import { registerNoteRoutes } from './notes.routes.ts';
 
 export function tripsRouter(verifyToken: TokenVerifier): Router {
   const router = express.Router();
@@ -134,6 +135,7 @@ export function tripsRouter(verifyToken: TokenVerifier): Router {
 
   registerStopRoutes(router);
   registerPinRoutes(router);
+  registerNoteRoutes(router);
 
   return router;
 }
