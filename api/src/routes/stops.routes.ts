@@ -1,6 +1,6 @@
-import { param } from '../utils/param.ts';
 import type { Router } from 'express';
 import type { CreateStopRequest, UpdateStopRequest } from '@travlog/shared';
+import { tripEvents } from '../events/trip-events.ts';
 import { getTrip, loadTrip, requireTripPermission } from '../middleware/load-trip.ts';
 import { getUser } from '../middleware/load-user.ts';
 import {
@@ -10,6 +10,7 @@ import {
   reorderStops,
   updateStop,
 } from '../services/stops.service.ts';
+import { param } from '../utils/param.ts';
 import { parseBody } from '../validation/parse.ts';
 import {
   createStopSchema,
@@ -29,7 +30,9 @@ export function registerStopRoutes(router: Router): void {
     requireTripPermission('content:edit'),
     async (req, res) => {
       const body = parseBody(createStopSchema, req.body) as CreateStopRequest;
-      res.status(201).json(await createStop(getTrip(req), getUser(req), body));
+      const stop = await createStop(getTrip(req), getUser(req), body);
+      tripEvents.publish(stop.tripId, getUser(req), { type: 'stop.upserted', stop });
+      res.status(201).json(stop);
     },
   );
 
@@ -39,8 +42,11 @@ export function registerStopRoutes(router: Router): void {
     requireTripPermission('content:edit'),
     async (req, res) => {
       const body = parseBody(reorderStopsSchema, req.body);
-      await reorderStops(getTrip(req), body);
-      res.json(await listTripStops(getTrip(req)));
+      const trip = getTrip(req);
+      await reorderStops(trip, body);
+      const stops = await listTripStops(trip);
+      tripEvents.publish(trip._id.toString(), getUser(req), { type: 'stops.replaced', stops });
+      res.json(stops);
     },
   );
 
@@ -50,7 +56,9 @@ export function registerStopRoutes(router: Router): void {
     requireTripPermission('content:edit'),
     async (req, res) => {
       const body = parseBody(updateStopSchema, req.body) as UpdateStopRequest;
-      res.json(await updateStop(getTrip(req), param(req.params.stopId), body));
+      const stop = await updateStop(getTrip(req), param(req.params.stopId), body);
+      tripEvents.publish(stop.tripId, getUser(req), { type: 'stop.upserted', stop });
+      res.json(stop);
     },
   );
 
@@ -59,7 +67,10 @@ export function registerStopRoutes(router: Router): void {
     loadTrip,
     requireTripPermission('content:edit'),
     async (req, res) => {
-      await deleteStop(getTrip(req), param(req.params.stopId));
+      const stopId = param(req.params.stopId);
+      const trip = getTrip(req);
+      await deleteStop(trip, stopId);
+      tripEvents.publish(trip._id.toString(), getUser(req), { type: 'stop.deleted', stopId });
       res.status(204).end();
     },
   );

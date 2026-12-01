@@ -598,3 +598,30 @@ export interface DayLines {
   date: IsoDate;
   segments: LineSegment[];
 }
+
+/* ---------- Live updates ---------- */
+
+/** A trip as everyone sees it: Trip without the viewer's own role. */
+export type TripDetails = Omit<Trip, 'myRole'>;
+
+export interface EventActor {
+  userId: string;
+  name: string;
+}
+
+/** Something that just changed in a trip. Carries full objects, so applying it twice is harmless. */
+export type TripLiveEvent =
+  | { type: 'trip.updated'; trip: TripDetails }
+  | { type: 'trip.deleted' }
+  | { type: 'members.changed' }
+  | { type: 'member.removed'; userId: string }
+  | { type: 'stop.upserted'; stop: Stop }
+  | { type: 'stop.deleted'; stopId: string }
+  | { type: 'stops.replaced'; stops: Stop[] };
+
+/** What arrives over the live connection: the event plus who did it and when. */
+export type TripLiveMessage = TripLiveEvent & {
+  tripId: string;
+  by: EventActor;
+  at: string;
+};
