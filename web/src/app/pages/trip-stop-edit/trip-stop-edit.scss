@@ -1,0 +1,70 @@
+fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.place {
+  margin-top: 16px;
+
+  .row {
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
+}
+
+.place-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+
+  .muted {
+    font-size: 14px;
+  }
+}
+
+.row input.full {
+  text-align: left;
+  text-align-last: left;
+  color: var(--tl-text);
+}
+
+.row textarea {
+  flex: 1;
+  min-height: 72px;
+  padding: 10px 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 17px;
+  resize: vertical;
+  outline: none;
+}
+
+.arrows {
+  display: flex;
+  gap: 8px;
+
+  button {
+    width: 36px;
+    height: 32px;
+    border: 0;
+    border-radius: 8px;
+    background: rgba(118, 118, 128, 0.12);
+    color: var(--tl-accent);
+    font-size: 17px;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:disabled {
+      color: var(--tl-muted);
+      opacity: 0.5;
+      cursor: default;
+    }
+  }
+}
+
+.delete {
+  margin-top: 32px;
+}

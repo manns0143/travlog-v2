@@ -1,3 +1,4 @@
+import { KIND_OPTIONS, LEG_LABELS } from '../../core/stop-options';
 import { Component, OnDestroy, OnInit, computed, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import {
@@ -21,20 +22,6 @@ import { PlacesService } from '../../core/places.service';
 import { TripsService } from '../../core/trips.service';
 
 const IDEAS = 'ideas';
-
-export const KIND_OPTIONS: { value: StopKind; label: string }[] = [
-  { value: 'destination', label: 'Sight' },
-  { value: 'food', label: 'Food' },
-  { value: 'shop', label: 'Shop' },
-  { value: 'hotel', label: 'Hotel' },
-];
-
-export const LEG_LABELS: Record<LegMode, string> = {
-  road: 'Road',
-  boat: 'Boat',
-  cable: 'Cable car',
-  flight: 'Flight',
-};
 
 const newSession = () => crypto.randomUUID();
 

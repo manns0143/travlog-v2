@@ -296,3 +296,21 @@
     background: var(--tl-fill);
   }
 }
+
+.stops li {
+  display: flex;
+  align-items: center;
+
+  .stop {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+.edit-stop {
+  flex: none;
+  padding: 8px 14px 8px 4px;
+  color: var(--tl-accent);
+  font-size: 15px;
+  text-decoration: none;
+}
