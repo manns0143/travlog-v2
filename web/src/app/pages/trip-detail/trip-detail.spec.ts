@@ -1,12 +1,14 @@
 import { Component, input, output, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { RouterLink, provideRouter, withComponentInputBinding } from '@angular/router';
+import { Router, RouterLink, provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import type { DayLines, Stop, Trip } from '@travlog/shared';
+import type { DayLines, Stop, Trip, TripLiveEvent, TripLiveMessage } from '@travlog/shared';
 import { todayIso } from '../../core/dates';
 import { ItineraryService } from '../../core/itinerary.service';
+import { LiveService, type LiveStatus, type TripWatcher } from '../../core/live/live.service';
 import { MeService } from '../../core/me.service';
 import { SharingService } from '../../core/sharing.service';
+import { ToastService } from '../../core/toast.service';
 import { TripsService } from '../../core/trips.service';
 import { baseMe, baseTrip, makeStop } from '../../../testing/fixtures';
 import { TripDetailPage } from './trip-detail';
@@ -33,6 +35,16 @@ async function open(trip: Trip, stops: Stop[], url = `/trips/${trip.id}`) {
     segments: [],
   }));
 
+  // Fake live connection: remembers the page's watcher so tests can send it events
+  let watcher: TripWatcher | null = null;
+  const live = {
+    status: signal<LiveStatus>('live'),
+    watchTrip: vi.fn((_tripId: string, w: TripWatcher) => {
+      watcher = w;
+      return () => {};
+    }),
+  };
+
   TestBed.configureTestingModule({
     providers: [
       provideRouter(
@@ -43,6 +55,7 @@ async function open(trip: Trip, stops: Stop[], url = `/trips/${trip.id}`) {
       { provide: ItineraryService, useValue: { list: async () => stops, lines } },
       { provide: SharingService, useValue: {} },
       { provide: MeService, useValue: { me: signal(baseMe) } },
+      { provide: LiveService, useValue: live },
     ],
   });
   TestBed.overrideComponent(TripDetailPage, { set: { imports: [RouterLink, FakeTripMap] } });
@@ -56,7 +69,22 @@ async function open(trip: Trip, stops: Stop[], url = `/trips/${trip.id}`) {
       check(harness.routeNativeElement!);
     });
 
-  return { harness, lines, until };
+  /** Pretend a live event arrived. */
+  const send = async (event: TripLiveEvent, byUserId = 'user-2', byName = 'Bob Smith') => {
+    await vi.waitFor(() => expect(watcher).not.toBeNull());
+    watcher!.onEvent({
+      ...event,
+      tripId: trip.id,
+      by: { userId: byUserId, name: byName },
+      at: '2026-11-30T10:00:00.000Z',
+    } as TripLiveMessage);
+  };
+  const loseAccess = async () => {
+    await vi.waitFor(() => expect(watcher).not.toBeNull());
+    watcher!.onAccessLost();
+  };
+
+  return { harness, lines, until, send, loseAccess, toast: TestBed.inject(ToastService) };
 }
 
 const heading = (el: HTMLElement) => el.querySelector('.day-head h2')?.textContent?.trim();
@@ -112,5 +140,58 @@ describe('TripDetailPage', () => {
       expect(badges).toEqual(['', '1', '2']);
     });
     expect(lines).toHaveBeenCalledWith('trip-1', '2026-11-07');
+  });
+
+  /* ---------- Live ---------- */
+
+  it('shows a friend’s new stop live, toasts it, and redraws the day', async () => {
+    const { lines, until, send, toast } = await open(baseTrip, [], '/trips/trip-1?day=2026-11-07');
+    await until((el) => expect(el.textContent).toContain('No stops for this day yet'));
+
+    await send({ type: 'stop.upserted', stop: makeStop({ id: 'new', name: 'Pho Gia Truyen' }) });
+
+    await until((el) => expect(el.textContent).toContain('Pho Gia Truyen'));
+    expect(toast.message()).toBe('Bob added Pho Gia Truyen');
+    await vi.waitFor(() => expect(lines).toHaveBeenCalledTimes(2)); // the day's lines re-fetched
+  });
+
+  it('keeps my role when the trip is renamed live', async () => {
+    const { until, send } = await open(baseTrip, []);
+    await until((el) => expect(el.textContent).toContain('Vietnam 2026'));
+
+    const { myRole: _myRole, ...details } = baseTrip;
+    await send({ type: 'trip.updated', trip: { ...details, name: 'Vietnam 🌴' } });
+
+    await until((el) => {
+      expect(el.querySelector('.title')?.textContent).toContain('Vietnam 🌴');
+      const buttons = [...el.querySelectorAll('.float-button')].map((b) => b.textContent?.trim());
+      expect(buttons).toContain('Edit'); // still the owner
+    });
+  });
+
+  it('goes back to Trips with a message when access is lost', async () => {
+    const { harness, until, loseAccess, toast } = await open(baseTrip, []);
+    await until((el) => expect(el.textContent).toContain('Vietnam 2026'));
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+
+    await loseAccess();
+
+    expect(toast.message()).toBe('You no longer have access to this trip.');
+    expect(navigate).toHaveBeenCalledWith('/', { replaceUrl: true });
+    harness.detectChanges();
+  });
+
+  it('does not toast my own changes', async () => {
+    const { until, send, toast } = await open(baseTrip, [], '/trips/trip-1?day=2026-11-07');
+    await until((el) => expect(el.textContent).toContain('No stops for this day yet'));
+
+    await send(
+      { type: 'stop.upserted', stop: makeStop({ id: 'mine', name: 'My stop' }) },
+      baseMe.id,
+      'Mann',
+    );
+
+    await until((el) => expect(el.textContent).toContain('My stop'));
+    expect(toast.message()).toBeNull();
   });
 });
