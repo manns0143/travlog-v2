@@ -1,0 +1,33 @@
+<main class="screen">
+  <nav class="topbar"><a class="back" [routerLink]="['/trips', id()]">‹ Trip</a></nav>
+  <h1 class="large-title">Notes</h1>
+  <p class="lead">Shared checklists: food to try, things to buy, what to pack.</p>
+
+  @if (loadError()) {
+    <p class="state">{{ loadError() }}</p>
+  } @else if (notes(); as list) {
+    <ul class="group notes">
+      @for (note of list; track note.id) {
+        <li>
+          <a class="note-row" [routerLink]="['/trips', id(), 'notes', note.id]">
+            <span class="txt">
+              <span class="name">{{ note.title }}</span>
+              <span class="meta">{{ progress(note) }} · by {{ memberName(note.createdBy) }}</span>
+            </span>
+            <span class="chevron">›</span>
+          </a>
+        </li>
+      } @empty {
+        <li class="empty">No notes yet.</li>
+      }
+    </ul>
+
+    @if (canEdit()) {
+      <button class="button-primary" type="button" (click)="newNote()" [disabled]="busy()">
+        ＋ New note
+      </button>
+    }
+  } @else {
+    <p class="state">Loading…</p>
+  }
+</main>

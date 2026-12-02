@@ -1,0 +1,85 @@
+<main class="screen">
+  <nav class="topbar"><a class="back" [routerLink]="['/trips', id(), 'notes']">‹ Notes</a></nav>
+
+  @if (loadError()) {
+    <p class="state">{{ loadError() }}</p>
+  } @else if (note(); as n) {
+    <input
+      class="note-title"
+      maxlength="60"
+      aria-label="Title"
+      placeholder="Title"
+      [value]="title()"
+      [readOnly]="!canEdit()"
+      (focus)="onTitleFocus()"
+      (input)="title.set(targetValue($event))"
+      (blur)="saveTitle()"
+      (keydown.enter)="blur($event)"
+    />
+
+    <ul class="group items">
+      @for (item of n.items; track item.id) {
+        <li class="item" [class.done]="item.done">
+          <button
+            type="button"
+            class="check"
+            [class.on]="item.done"
+            [disabled]="!canEdit()"
+            [attr.aria-label]="(item.done ? 'Untick ' : 'Tick ') + item.text"
+            (click)="toggle(item)"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
+          </button>
+          <span class="txt">
+            <span class="name">{{ item.text }}</span>
+            <span class="meta">{{ memberName(item.createdBy) }}</span>
+          </span>
+          @if (canEdit()) {
+            <button
+              type="button"
+              class="x"
+              [attr.aria-label]="'Remove ' + item.text"
+              (click)="removeItem(item)"
+            >
+              ×
+            </button>
+          }
+        </li>
+      }
+      @if (canEdit()) {
+        <li class="item add">
+          <span class="check ghost" aria-hidden="true"></span>
+          <input
+            class="add-input"
+            maxlength="200"
+            placeholder="Add an item"
+            enterkeyhint="done"
+            autocomplete="off"
+            aria-label="Add an item"
+            [value]="draft()"
+            (input)="draft.set(targetValue($event))"
+            (keydown.enter)="add($event)"
+          />
+        </li>
+      } @else if (n.items.length === 0) {
+        <li class="empty">Nothing here yet.</li>
+      }
+    </ul>
+
+    <p class="footnote">
+      Made by {{ memberName(n.createdBy) }}. Everyone who can edit the trip can add and tick items.
+    </p>
+
+    @if (canDelete()) {
+      <div class="group delete">
+        <div class="row">
+          <button class="row-button danger" type="button" (click)="deleteNote()">
+            Delete note
+          </button>
+        </div>
+      </div>
+    }
+  } @else {
+    <p class="state">Loading…</p>
+  }
+</main>
