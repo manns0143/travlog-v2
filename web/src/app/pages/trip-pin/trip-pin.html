@@ -1,0 +1,104 @@
+<main class="screen">
+  <nav class="topbar">
+    <a class="back" [routerLink]="['/trips', id()]">‹ Trip</a>
+    @if (isMine() && !editing()) {
+      <button class="back" type="button" (click)="startEdit()">Edit</button>
+    }
+  </nav>
+
+  @if (loadError()) {
+    <p class="state">{{ loadError() }}</p>
+  } @else if (pin(); as p) {
+    @if (error()) {
+      <p class="footnote danger" role="alert">{{ error() }}</p>
+    }
+
+    @if (!editing()) {
+      <header class="head">
+        <span class="pin-dot big" [style.background]="style().color"></span>
+        <h1 class="large-title">{{ p.name }}</h1>
+        <p class="muted">{{ style().label }} · added by {{ addedBy() }}</p>
+      </header>
+
+      @if (p.note) {
+        <div class="group note">
+          <p>{{ p.note }}</p>
+        </div>
+      }
+      @if (p.address) {
+        <p class="footnote">{{ p.address }}</p>
+      }
+
+      <a class="button-primary as-link" [href]="navigateUrl()" target="_blank" rel="noopener"
+        >Navigate</a
+      >
+
+      @if (canDelete()) {
+        <div class="group delete">
+          <div class="row">
+            <button class="row-button danger" type="button" (click)="remove()" [disabled]="busy()">
+              Delete pin
+            </button>
+          </div>
+        </div>
+      }
+    } @else {
+      <h1 class="large-title">Edit pin</h1>
+
+      <p class="section-label">Name</p>
+      <div class="group">
+        <label class="row">
+          <input
+            class="full"
+            type="text"
+            maxlength="80"
+            aria-label="Name"
+            [value]="name()"
+            (input)="name.set(targetValue($event))"
+          />
+        </label>
+      </div>
+
+      <p class="section-label">Type</p>
+      <div class="segmented" role="radiogroup" aria-label="Type">
+        @for (c of CATEGORIES; track c) {
+          <button
+            type="button"
+            role="radio"
+            [class.on]="category() === c"
+            [attr.aria-checked]="category() === c"
+            (click)="category.set(c)"
+          >
+            {{ PIN_STYLE[c].label }}
+          </button>
+        }
+      </div>
+
+      <p class="section-label">Note</p>
+      <div class="group">
+        <label class="row">
+          <textarea
+            maxlength="500"
+            rows="3"
+            aria-label="Note"
+            placeholder="Why it’s worth a visit, opening hours…"
+            [value]="note()"
+            (input)="note.set(targetValue($event))"
+          ></textarea>
+        </label>
+      </div>
+
+      <button
+        class="button-primary"
+        type="button"
+        (click)="save()"
+        [disabled]="!name().trim() || busy()"
+      >
+        {{ busy() ? 'Saving…' : 'Save' }}
+      </button>
+      <button class="cancel-edit" type="button" (click)="editing.set(false)">Cancel</button>
+    }
+  } @else {
+    <p class="state">Loading…</p>
+  }
+</main>

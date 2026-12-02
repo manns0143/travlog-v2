@@ -2,25 +2,30 @@ import { Component, input, output, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, RouterLink, provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import type { DayLines, Stop, Trip, TripLiveEvent, TripLiveMessage } from '@travlog/shared';
+import type { DayLines, Pin, Stop, Trip, TripLiveEvent, TripLiveMessage } from '@travlog/shared';
 import { todayIso } from '../../core/dates';
 import { ItineraryService } from '../../core/itinerary.service';
 import { LiveService, type LiveStatus, type TripWatcher } from '../../core/live/live.service';
 import { MeService } from '../../core/me.service';
+import { PinsService } from '../../core/pins.service';
 import { SharingService } from '../../core/sharing.service';
 import { ToastService } from '../../core/toast.service';
 import { TripsService } from '../../core/trips.service';
 import { baseMe, baseTrip, makeStop } from '../../../testing/fixtures';
 import { TripDetailPage } from './trip-detail';
 
-/** Stands in for the real Google map: same inputs and output, draws nothing. */
+/** Stands in for the real Google map: same inputs and outputs, draws nothing. */
 @Component({ selector: 'tl-trip-map', template: '' })
 class FakeTripMap {
   readonly stops = input<Stop[]>([]);
   readonly lines = input<DayLines | null>(null);
   readonly selectedId = input<string | null>(null);
+  readonly pins = input<Pin[]>([]);
+  readonly showPins = input(true);
+  readonly selectedPinId = input<string | null>(null);
   readonly padding = input<unknown>(null);
   readonly stopSelected = output<string>();
+  readonly pinSelected = output<string>();
 }
 
 function inDays(n: number): string {
@@ -53,6 +58,7 @@ async function open(trip: Trip, stops: Stop[], url = `/trips/${trip.id}`) {
       ),
       { provide: TripsService, useValue: { get: async () => trip } },
       { provide: ItineraryService, useValue: { list: async () => stops, lines } },
+      { provide: PinsService, useValue: { list: async () => [] } },
       { provide: SharingService, useValue: {} },
       { provide: MeService, useValue: { me: signal(baseMe) } },
       { provide: LiveService, useValue: live },

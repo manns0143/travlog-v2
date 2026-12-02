@@ -39,6 +39,19 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/trip-new/trip-new').then((m) => m.TripNewPage),
   },
   {
+    path: 'trips/:id/pins/:pinId',
+    title: 'Pin · Travlog',
+    canActivate: [requireProfile],
+    loadComponent: () => import('./pages/trip-pin/trip-pin').then((m) => m.TripPinPage),
+  },
+  {
+    path: 'trips/:id/stops/:stopId',
+    title: 'Edit stop · Travlog',
+    canActivate: [requireProfile],
+    loadComponent: () =>
+      import('./pages/trip-stop-edit/trip-stop-edit').then((m) => m.TripStopEditPage),
+  },
+  {
     path: 'trips/:id/add',
     title: 'Add a stop · Travlog',
     canActivate: [requireProfile],

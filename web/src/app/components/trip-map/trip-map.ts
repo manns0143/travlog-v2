@@ -13,7 +13,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
-import type { DayLines, LatLng, Stop } from '@travlog/shared';
+import type { DayLines, LatLng, Pin, Stop } from '@travlog/shared';
 import { apiErrorMessage } from '../../core/api-error';
 import { pinsForDay } from '../../core/maps/day-pins';
 import { flightArc } from '../../core/maps/geometry';
@@ -21,6 +21,7 @@ import { createHtmlMarker } from '../../core/maps/html-marker';
 import { BED_SVG, PLANE_SVG } from '../../core/maps/icons';
 import { MapLoaderService, type MapsLibs } from '../../core/maps/map-loader.service';
 import { MAP_STYLE } from '../../core/maps/map-style';
+import { createPinLayer, type PinLayer } from '../../core/maps/pin-layer';
 
 const BLUE = '#007AFF';
 
@@ -32,6 +33,7 @@ const dashed = (repeat: string): google.maps.IconSequence[] => [
   },
 ];
 
+// A function, because google.maps.SymbolPath only exists once the map script has loaded
 const dotted = (repeat: string): google.maps.IconSequence[] => [
   {
     icon: {
@@ -67,9 +69,14 @@ export class TripMap implements OnDestroy {
   /** The day's lines, from GET /lines (null while loading). */
   readonly lines = input<DayLines | null>(null);
   readonly selectedId = input<string | null>(null);
+  /** The trip's shared pins (all days). */
+  readonly pins = input<Pin[]>([]);
+  readonly showPins = input(true);
+  readonly selectedPinId = input<string | null>(null);
   /** Space (px) covered by other UI on each side, so pins aren't hidden under it. */
   readonly padding = input<google.maps.Padding>({ top: 40, right: 40, bottom: 40, left: 40 });
   readonly stopSelected = output<string>();
+  readonly pinSelected = output<string>();
 
   private readonly canvas = viewChild.required<ElementRef<HTMLDivElement>>('canvas');
   private readonly loader = inject(MapLoaderService);
@@ -79,13 +86,14 @@ export class TripMap implements OnDestroy {
 
   private libs: MapsLibs | null = null;
   private map: google.maps.Map | null = null;
+  private pinLayer: PinLayer | null = null;
   private drawn: Drawn[] = [];
   private readonly pinElements = new Map<string, HTMLElement>();
 
   constructor() {
     afterNextRender(() => void this.init());
 
-    // Redraw whenever the day's stops or lines change
+    // Redraw the day whenever its stops or lines change
     effect(() => {
       const stops = this.stops();
       const lines = this.lines();
@@ -97,6 +105,19 @@ export class TripMap implements OnDestroy {
       const id = this.selectedId();
       if (!this.ready()) return;
       untracked(() => this.highlight(id));
+    });
+
+    // Shared pins live in their own layer, independent of the day
+    effect(() => {
+      const pins = this.showPins() ? this.pins() : [];
+      if (!this.ready()) return;
+      untracked(() => this.pinLayer?.setPins(pins));
+    });
+
+    effect(() => {
+      const id = this.selectedPinId();
+      if (!this.ready()) return;
+      untracked(() => this.pinLayer?.select(id));
     });
   }
 
@@ -113,6 +134,7 @@ export class TripMap implements OnDestroy {
         keyboardShortcuts: false,
         backgroundColor: '#F4F3EF',
       });
+      this.pinLayer = createPinLayer(this.libs.maps, this.map, (id) => this.pinSelected.emit(id));
       this.ready.set(true);
     } catch (err) {
       this.error.set(
@@ -221,5 +243,6 @@ export class TripMap implements OnDestroy {
   ngOnDestroy(): void {
     for (const item of this.drawn) item.setMap(null);
     this.drawn = [];
+    this.pinLayer?.remove();
   }
 }

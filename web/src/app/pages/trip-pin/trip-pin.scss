@@ -1,0 +1,70 @@
+.topbar .back {
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 17px;
+  cursor: pointer;
+}
+
+.head {
+  margin-top: 12px;
+
+  p {
+    margin: 4px 0 0;
+  }
+}
+
+.pin-dot.big {
+  display: block;
+  width: 22px;
+  height: 22px;
+  margin-bottom: 8px;
+}
+
+.note {
+  margin-top: 20px;
+
+  p {
+    margin: 0;
+    padding: 12px 16px;
+    white-space: pre-wrap;
+  }
+}
+
+.as-link {
+  display: grid;
+  place-items: center;
+  text-decoration: none;
+}
+
+.delete {
+  margin-top: 32px;
+}
+
+.row input.full {
+  text-align: left;
+  text-align-last: left;
+  color: var(--tl-text);
+}
+
+.row textarea {
+  flex: 1;
+  min-height: 72px;
+  padding: 10px 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 17px;
+  resize: vertical;
+  outline: none;
+}
+
+.cancel-edit {
+  display: block;
+  margin: 12px auto 0;
+  border: 0;
+  background: none;
+  color: var(--tl-accent);
+  font-size: 15px;
+  cursor: pointer;
+}

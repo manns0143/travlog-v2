@@ -16,6 +16,7 @@ import {
   tripDates,
   type CountryCode,
   type DayLines,
+  type Pin,
   type Stop,
   type Trip,
   type TripLiveMessage,
@@ -29,7 +30,9 @@ import { dayChipLabel, dayTitle, stopMeta } from '../../core/itinerary-format';
 import { applyLiveStops, describeLiveEvent } from '../../core/live/apply-live';
 import { LiveService } from '../../core/live/live.service';
 import { numberStops } from '../../core/maps/day-pins';
+import { PIN_STYLE } from '../../core/maps/pin-style';
 import { MeService } from '../../core/me.service';
+import { PinsService } from '../../core/pins.service';
 import { roleLabel } from '../../core/roles';
 import { SharingService } from '../../core/sharing.service';
 import { ToastService } from '../../core/toast.service';
@@ -58,6 +61,7 @@ export class TripDetailPage implements OnInit, OnDestroy {
 
   private readonly trips = inject(TripsService);
   private readonly itinerary = inject(ItineraryService);
+  private readonly pinsService = inject(PinsService);
   private readonly sharing = inject(SharingService);
   private readonly meService = inject(MeService);
   private readonly toast = inject(ToastService);
@@ -68,6 +72,8 @@ export class TripDetailPage implements OnInit, OnDestroy {
   protected readonly IDEAS = IDEAS;
   protected readonly state = signal<PageState>({ kind: 'loading' });
   protected readonly stops = signal<Stop[]>([]);
+  protected readonly pins = signal<Pin[]>([]);
+  protected readonly showPins = signal(true);
   private readonly linesByDate = signal<Record<string, DayLines>>({});
   protected readonly selectedStopId = signal<string | null>(null);
   protected readonly leaveError = signal<string | null>(null);
@@ -81,6 +87,7 @@ export class TripDetailPage implements OnInit, OnDestroy {
   protected readonly dayChipLabel = dayChipLabel;
   protected readonly dayTitle = dayTitle;
   protected readonly stopMeta = stopMeta;
+  protected readonly pinStyle = PIN_STYLE;
 
   protected readonly trip = computed(() => {
     const s = this.state();
@@ -151,11 +158,13 @@ export class TripDetailPage implements OnInit, OnDestroy {
 
   async ngOnInit(): Promise<void> {
     try {
-      const [trip, stops] = await Promise.all([
+      const [trip, stops, pins] = await Promise.all([
         this.trips.get(this.id()),
         this.itinerary.list(this.id()),
+        this.pinsService.list(this.id()),
       ]);
       this.stops.set(stops);
+      this.pins.set(pins);
       this.state.set({ kind: 'ok', trip });
 
       // From now on, friends' changes arrive live
@@ -172,6 +181,16 @@ export class TripDetailPage implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.stopWatching?.();
+  }
+
+  /** "you", the member's name, or "Former member". */
+  protected memberName(userId: string): string {
+    if (userId === this.meService.me()?.id) return 'you';
+    return this.trip()?.members.find((m) => m.userId === userId)?.name ?? 'Former member';
+  }
+
+  protected openPin(pinId: string): void {
+    void this.router.navigate(['/trips', this.id(), 'pins', pinId]);
   }
 
   /* ---------- Live updates ---------- */

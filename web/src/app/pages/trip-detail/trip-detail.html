@@ -6,13 +6,29 @@
       [stops]="dayStops()"
       [lines]="dayLines()"
       [selectedId]="selectedStopId()"
+      [pins]="pins()"
+      [showPins]="showPins()"
       (stopSelected)="selectStop($event)"
+      (pinSelected)="openPin($event)"
     />
     <nav class="float-nav">
       <a class="float-button" routerLink="/">‹ Trips</a>
-      @if (canEdit()) {
-        <a class="float-button" [routerLink]="['/trips', id(), 'edit']">Edit</a>
-      }
+      <span class="float-group">
+        @if (pins().length > 0) {
+          <button
+            type="button"
+            class="float-button"
+            [class.off]="!showPins()"
+            [attr.aria-pressed]="showPins()"
+            (click)="showPins.set(!showPins())"
+          >
+            Pins
+          </button>
+        }
+        @if (canEdit()) {
+          <a class="float-button" [routerLink]="['/trips', id(), 'edit']">Edit</a>
+        }
+      </span>
     </nav>
   </div>
 
@@ -139,6 +155,28 @@
           ＋ Add a stop
         </a>
       }
+
+      <p class="section-label">Pins · {{ pins().length }}</p>
+      <ul class="stops">
+        @for (pin of pins(); track pin.id) {
+          <li>
+            <a class="stop" [routerLink]="['/trips', trip.id, 'pins', pin.id]">
+              <span class="pin-dot" [style.background]="pinStyle[pin.category].color"></span>
+              <span class="txt">
+                <span class="name">{{ pin.name }}</span>
+                <span class="meta"
+                  >{{ pinStyle[pin.category].label }} · added by
+                  {{ memberName(pin.createdBy) }}</span
+                >
+              </span>
+              <span class="chevron">›</span>
+            </a>
+          </li>
+        } @empty {
+          <li class="empty">No pins yet. Pins are places anyone can suggest, on any day.</li>
+        }
+      </ul>
+      <!-- add-pin link -->
 
       <p class="section-label">People · {{ trip.members.length }}</p>
       <div class="group">
