@@ -28,6 +28,7 @@ import { describeDates, todayIso, tripTiming } from '../../core/dates';
 import { ItineraryService } from '../../core/itinerary.service';
 import { dayChipLabel, dayTitle, stopMeta } from '../../core/itinerary-format';
 import { applyLiveStops, describeLiveEvent } from '../../core/live/apply-live';
+import { applyLivePins, describePinEvent } from '../../core/live/apply-pins';
 import { LiveService } from '../../core/live/live.service';
 import { numberStops } from '../../core/maps/day-pins';
 import { PIN_STYLE } from '../../core/maps/pin-style';
@@ -197,6 +198,9 @@ export class TripDetailPage implements OnInit, OnDestroy {
 
   private onLive(message: TripLiveMessage): void {
     const before = this.stops();
+    const pinsBefore = this.pins();
+    const nextPins = applyLivePins(pinsBefore, message);
+    if (nextPins) this.pins.set(nextPins);
     const fromSomeoneElse = message.by.userId !== this.meService.me()?.id;
 
     const update = applyLiveStops(before, message);
@@ -227,7 +231,7 @@ export class TripDetailPage implements OnInit, OnDestroy {
     }
 
     if (fromSomeoneElse) {
-      const text = describeLiveEvent(message, before);
+      const text = describeLiveEvent(message, before) ?? describePinEvent(message, pinsBefore);
       if (text) this.toast.show(text);
     }
   }

@@ -201,3 +201,45 @@ describe('TripDetailPage', () => {
     expect(toast.message()).toBeNull();
   });
 });
+
+describe('TripDetailPage · live pins', () => {
+  beforeEach(() => {
+    Element.prototype.scrollIntoView = vi.fn();
+  });
+
+  const pho = {
+    id: 'pin-1',
+    tripId: 'trip-1',
+    name: 'Pho Gia Truyen',
+    note: null,
+    category: 'food' as const,
+    placeId: null,
+    address: null,
+    location: { lat: 21.03, lng: 105.85 },
+    createdBy: 'user-2',
+    createdAt: '',
+    updatedAt: '',
+  };
+
+  it('shows a friend’s new pin live and toasts it', async () => {
+    const { until, send, toast } = await open(baseTrip, []);
+    await until((el) => expect(el.textContent).toContain('No pins yet'));
+
+    await send({ type: 'pin.upserted', pin: pho });
+
+    await until((el) => expect(el.textContent).toContain('Pho Gia Truyen'));
+    expect(toast.message()).toBe('Bob pinned Pho Gia Truyen');
+  });
+
+  it('removes a pin a friend deleted', async () => {
+    const { until, send } = await open(baseTrip, []);
+    await send({ type: 'pin.upserted', pin: pho });
+    await until((el) => expect(el.textContent).toContain('Pho Gia Truyen'));
+
+    await send({ type: 'pin.deleted', pinId: 'pin-1' });
+    await until((el) => {
+      expect(el.textContent).not.toContain('Pho Gia Truyen');
+      expect(el.textContent).toContain('No pins yet');
+    });
+  });
+});
