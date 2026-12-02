@@ -1,0 +1,48 @@
+.lead {
+  margin: 6px 0 0;
+  color: var(--tl-muted);
+  font-size: 15px;
+}
+
+.place {
+  margin-top: 16px;
+
+  .row {
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
+}
+
+.place-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+
+  .muted {
+    font-size: 14px;
+  }
+}
+
+.change {
+  width: auto;
+  min-height: auto;
+}
+
+.row input.full {
+  text-align: left;
+  text-align-last: left;
+  color: var(--tl-text);
+}
+
+.row textarea {
+  flex: 1;
+  min-height: 72px;
+  padding: 10px 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 17px;
+  resize: vertical;
+  outline: none;
+}

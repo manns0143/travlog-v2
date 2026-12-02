@@ -1,5 +1,4 @@
-import { KIND_OPTIONS, LEG_LABELS } from '../../core/stop-options';
-import { Component, OnDestroy, OnInit, computed, inject, input, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import {
   LEG_MODES,
@@ -7,38 +6,34 @@ import {
   tripDates,
   type LatLng,
   type LegMode,
-  type PlaceLocation,
-  type PlaceSuggestion,
   type Stop,
   type StopKind,
   type Trip,
 } from '@travlog/shared';
+import { PlaceSearch, type PlacePick } from '../../components/place-search/place-search';
 import { apiErrorMessage } from '../../core/api-error';
 import { targetValue } from '../../core/dom';
 import { ItineraryService } from '../../core/itinerary.service';
 import { dayChipLabel } from '../../core/itinerary-format';
 import { guessKind } from '../../core/place-kind';
-import { PlacesService } from '../../core/places.service';
+import { KIND_OPTIONS, LEG_LABELS } from '../../core/stop-options';
 import { TripsService } from '../../core/trips.service';
 
 const IDEAS = 'ideas';
 
-const newSession = () => crypto.randomUUID();
-
 @Component({
   selector: 'tl-trip-add-stop',
-  imports: [RouterLink],
+  imports: [RouterLink, PlaceSearch],
   templateUrl: './trip-add-stop.html',
   styleUrl: './trip-add-stop.scss',
 })
-export class TripAddStopPage implements OnInit, OnDestroy {
+export class TripAddStopPage implements OnInit {
   readonly id = input.required<string>();
   /** ?day= from the trip page: which day to add to */
   readonly day = input<string | undefined>();
 
   private readonly trips = inject(TripsService);
   private readonly itinerary = inject(ItineraryService);
-  private readonly places = inject(PlacesService);
   private readonly router = inject(Router);
 
   protected readonly IDEAS = IDEAS;
@@ -46,29 +41,14 @@ export class TripAddStopPage implements OnInit, OnDestroy {
   protected readonly LEG_MODES = LEG_MODES;
   protected readonly LEG_LABELS = LEG_LABELS;
   protected readonly dayChipLabel = dayChipLabel;
-  protected readonly destinationName = computed(() => {
-    const t = this.trip();
-    return t ? countryName(t.destination) : '';
-  });
-
   protected readonly targetValue = targetValue;
 
   protected readonly trip = signal<Trip | null>(null);
   private readonly existing = signal<Stop[]>([]);
   protected readonly loadError = signal<string | null>(null);
 
-  // Search
-  protected readonly query = signal('');
-  protected readonly results = signal<PlaceSuggestion[]>([]);
-  protected readonly searching = signal(false);
-  protected readonly searchError = signal<string | null>(null);
-  private session = newSession();
-  private debounce: ReturnType<typeof setTimeout> | undefined;
-
   // The picked place and the form
-  protected readonly picked = signal<{ suggestion: PlaceSuggestion; place: PlaceLocation } | null>(
-    null,
-  );
+  protected readonly picked = signal<PlacePick | null>(null);
   protected readonly name = signal('');
   protected readonly kind = signal<StopKind>('destination');
   protected readonly date = signal<string>(IDEAS);
@@ -80,13 +60,18 @@ export class TripAddStopPage implements OnInit, OnDestroy {
   protected readonly saving = signal(false);
   protected readonly saveError = signal<string | null>(null);
 
+  protected readonly destinationName = computed(() => {
+    const t = this.trip();
+    return t ? countryName(t.destination) : '';
+  });
+
   protected readonly days = computed(() => {
     const t = this.trip();
     return t?.startDate && t.endDate ? tripDates(t.startDate, t.endDate) : [];
   });
 
   /** The middle of the trip's existing stops, so suggestions favour that area. */
-  private readonly near = computed<LatLng | undefined>(() => {
+  protected readonly near = computed<LatLng | undefined>(() => {
     const stops = this.existing();
     if (stops.length === 0) return undefined;
     return {
@@ -114,54 +99,10 @@ export class TripAddStopPage implements OnInit, OnDestroy {
     }
   }
 
-  ngOnDestroy(): void {
-    clearTimeout(this.debounce);
-  }
-
-  /** Search after a short pause in typing, not on every key. */
-  protected onType(event: Event): void {
-    const text = targetValue(event);
-    this.query.set(text);
-    this.searchError.set(null);
-    clearTimeout(this.debounce);
-    if (text.trim().length < 2) {
-      this.results.set([]);
-      return;
-    }
-    this.debounce = setTimeout(() => void this.search(text.trim()), 300);
-  }
-
-  private async search(text: string): Promise<void> {
-    const trip = this.trip();
-    if (!trip) return;
-    this.searching.set(true);
-    try {
-      const results = await this.places.autocomplete({
-        input: text,
-        sessionToken: this.session,
-        country: trip.destination,
-        near: this.near(),
-      });
-      // Ignore a late reply to an older search
-      if (text === this.query().trim()) this.results.set(results);
-    } catch (err) {
-      this.searchError.set(apiErrorMessage(err));
-    } finally {
-      this.searching.set(false);
-    }
-  }
-
-  protected async pick(suggestion: PlaceSuggestion): Promise<void> {
-    this.searchError.set(null);
-    try {
-      const place = await this.places.details(suggestion.placeId, this.session);
-      this.session = newSession(); // the next search is a new session
-      this.picked.set({ suggestion, place });
-      this.name.set(suggestion.name);
-      this.kind.set(guessKind([...suggestion.types, ...place.types]));
-    } catch (err) {
-      this.searchError.set(apiErrorMessage(err));
-    }
+  protected onPicked(pick: PlacePick): void {
+    this.picked.set(pick);
+    this.name.set(pick.suggestion.name);
+    this.kind.set(guessKind([...pick.suggestion.types, ...pick.place.types]));
   }
 
   protected changePlace(): void {

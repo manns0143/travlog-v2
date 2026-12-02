@@ -1,0 +1,81 @@
+<main class="screen">
+  <nav class="topbar"><a class="back" [routerLink]="['/trips', id()]">Cancel</a></nav>
+  <h1 class="large-title">Add a pin</h1>
+  <p class="lead">Pins are places anyone on the trip can suggest, on any day.</p>
+
+  @if (loadError()) {
+    <p class="state">{{ loadError() }}</p>
+  } @else if (picked(); as p) {
+    <div class="group place">
+      <div class="row">
+        <span class="place-text">
+          <strong>{{ p.suggestion.name }}</strong>
+          <span class="muted">{{ p.place.address || p.suggestion.secondary }}</span>
+        </span>
+        <button class="row-button change" type="button" (click)="picked.set(null)">Change</button>
+      </div>
+    </div>
+
+    <p class="section-label">Name</p>
+    <div class="group">
+      <label class="row">
+        <input
+          class="full"
+          type="text"
+          maxlength="80"
+          aria-label="Name"
+          [value]="name()"
+          (input)="name.set(targetValue($event))"
+        />
+      </label>
+    </div>
+
+    <p class="section-label">Type</p>
+    <div class="segmented" role="radiogroup" aria-label="Type">
+      @for (c of CATEGORIES; track c) {
+        <button
+          type="button"
+          role="radio"
+          [class.on]="category() === c"
+          [attr.aria-checked]="category() === c"
+          (click)="category.set(c)"
+        >
+          {{ PIN_STYLE[c].label }}
+        </button>
+      }
+    </div>
+
+    <p class="section-label">Note</p>
+    <div class="group">
+      <label class="row">
+        <textarea
+          maxlength="500"
+          rows="3"
+          aria-label="Note"
+          placeholder="Why it’s worth a visit (optional)"
+          [value]="note()"
+          (input)="note.set(targetValue($event))"
+        ></textarea>
+      </label>
+    </div>
+
+    @if (error()) {
+      <p class="footnote danger" role="alert">{{ error() }}</p>
+    }
+    <button
+      class="button-primary"
+      type="button"
+      (click)="save()"
+      [disabled]="!canSave() || saving()"
+    >
+      {{ saving() ? 'Adding…' : 'Add pin' }}
+    </button>
+  } @else {
+    <tl-place-search
+      [country]="trip()?.destination ?? null"
+      [countryName]="destinationName()"
+      [near]="near()"
+      (picked)="onPicked($event)"
+    />
+  }
+</main>

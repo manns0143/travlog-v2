@@ -176,7 +176,9 @@
           <li class="empty">No pins yet. Pins are places anyone can suggest, on any day.</li>
         }
       </ul>
-      <!-- add-pin link -->
+      @if (canEdit()) {
+        <a class="add-stop" [routerLink]="['/trips', trip.id, 'pins', 'new']">＋ Add a pin</a>
+      }
 
       <p class="section-label">People · {{ trip.members.length }}</p>
       <div class="group">

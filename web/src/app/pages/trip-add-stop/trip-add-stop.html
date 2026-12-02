@@ -116,44 +116,11 @@
     </button>
   } @else {
     <!-- Step 1: search -->
-    <label class="search">
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path
-          d="M10 3a7 7 0 0 1 5.6 11.2l4.6 4.6-1.4 1.4-4.6-4.6A7 7 0 1 1 10 3zm0 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"
-        />
-      </svg>
-      <input
-        type="search"
-        autocomplete="off"
-        placeholder="Search places in {{ destinationName() }}"
-        aria-label="Search places"
-        [value]="query()"
-        (input)="onType($event)"
-      />
-    </label>
-
-    @if (searchError()) {
-      <p class="footnote danger" role="alert">{{ searchError() }}</p>
-    } @else if (query().trim().length < 2) {
-      <p class="footnote">Type at least 2 letters: a sight, a café, a hotel…</p>
-    } @else if (searching() && results().length === 0) {
-      <p class="footnote">Searching…</p>
-    } @else if (results().length === 0) {
-      <p class="footnote">No places found. Try another spelling.</p>
-    }
-
-    @if (results().length > 0) {
-      <ul class="group results">
-        @for (r of results(); track r.placeId) {
-          <li>
-            <button class="result" type="button" (click)="pick(r)">
-              <span class="result-name">{{ r.name }}</span>
-              <span class="muted">{{ r.secondary }}</span>
-            </button>
-          </li>
-        }
-      </ul>
-      <p class="footnote powered">Powered by Google</p>
-    }
+    <tl-place-search
+      [country]="trip()?.destination ?? null"
+      [countryName]="destinationName()"
+      [near]="near()"
+      (picked)="onPicked($event)"
+    />
   }
 </main>
