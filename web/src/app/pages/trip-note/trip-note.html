@@ -18,8 +18,8 @@
     />
 
     <ul class="group items">
-      @for (item of n.items; track item.id) {
-        <li class="item" [class.done]="item.done">
+      @for (item of items(); track item.id) {
+        <li class="item" [class.done]="item.done" [class.pending]="isPending(item)">
           <button
             type="button"
             class="check"

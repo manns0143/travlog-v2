@@ -70,8 +70,9 @@
     >
       {{ saving() ? 'Adding…' : 'Add pin' }}
     </button>
-  } @else {
+  } @else if (trip()) {
     <tl-place-search
+      [initialQuery]="q() ?? ''"
       [country]="trip()?.destination ?? null"
       [countryName]="destinationName()"
       [near]="near()"

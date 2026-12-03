@@ -1,4 +1,4 @@
-import { Component, OnDestroy, inject, input, output, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject, input, output, signal } from '@angular/core';
 import type { CountryCode, LatLng, PlaceLocation, PlaceSuggestion } from '@travlog/shared';
 import { apiErrorMessage } from '../../core/api-error';
 import { targetValue } from '../../core/dom';
@@ -17,13 +17,15 @@ const newSession = () => crypto.randomUUID();
   templateUrl: './place-search.html',
   styleUrl: './place-search.scss',
 })
-export class PlaceSearch implements OnDestroy {
+export class PlaceSearch implements OnInit, OnDestroy {
   /** Only suggest places in this country. */
   readonly country = input<CountryCode | null>(null);
   /** For the placeholder: "Search places in Vietnam". */
   readonly countryName = input('');
   /** Prefer places near here. */
   readonly near = input<LatLng | undefined>(undefined);
+  /** Start with this already searched (from the trip search screen). */
+  readonly initialQuery = input('');
   readonly picked = output<PlacePick>();
 
   private readonly places = inject(PlacesService);
@@ -36,6 +38,13 @@ export class PlaceSearch implements OnDestroy {
   /** Typing + the final pick = one Google session; a new search box = a new session. */
   private session = newSession();
   private debounce: ReturnType<typeof setTimeout> | undefined;
+
+  ngOnInit(): void {
+    const text = this.initialQuery().trim();
+    if (!text) return;
+    this.query.set(text);
+    if (text.length >= 2) void this.search(text);
+  }
 
   ngOnDestroy(): void {
     clearTimeout(this.debounce);

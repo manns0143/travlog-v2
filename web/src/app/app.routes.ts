@@ -113,5 +113,11 @@ export const routes: Routes = [
     canActivate: [requireProfile],
     loadComponent: () => import('./pages/place-info/place-info').then((m) => m.PlaceInfoPage),
   },
+  {
+    path: 'trips/:id/search',
+    title: 'Search · Travlog',
+    canActivate: [requireProfile],
+    loadComponent: () => import('./pages/trip-search/trip-search').then((m) => m.TripSearchPage),
+  },
   { path: '**', redirectTo: '' },
 ];

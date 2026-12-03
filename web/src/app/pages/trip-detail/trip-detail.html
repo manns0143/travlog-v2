@@ -14,6 +14,7 @@
     <nav class="float-nav">
       <a class="float-button" routerLink="/">‹ Trips</a>
       <span class="float-group">
+        <a class="float-button" [routerLink]="['/trips', id(), 'search']">Search</a>
         @if (pins().length > 0) {
           <button
             type="button"

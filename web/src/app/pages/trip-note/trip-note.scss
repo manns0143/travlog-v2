@@ -130,3 +130,8 @@
 .delete {
   margin-top: 32px;
 }
+
+.item.pending {
+  opacity: 0.55;
+  pointer-events: none;
+}

@@ -1,0 +1,93 @@
+<main class="screen">
+  <nav class="topbar"><a class="back" [routerLink]="['/trips', id()]">‹ Trip</a></nav>
+  <h1 class="large-title">Search</h1>
+
+  <label class="search">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        d="M10 3a7 7 0 0 1 5.6 11.2l4.6 4.6-1.4 1.4-4.6-4.6A7 7 0 1 1 10 3zm0 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"
+      />
+    </svg>
+    <input
+      type="search"
+      autocomplete="off"
+      enterkeyhint="search"
+      placeholder="Stops, pins, notes…"
+      aria-label="Search this trip"
+      [value]="query()"
+      (input)="query.set(targetValue($event))"
+    />
+  </label>
+
+  @if (loadError()) {
+    <p class="state">{{ loadError() }}</p>
+  } @else if (!trip()) {
+    <p class="state">Loading…</p>
+  } @else {
+    @let r = result();
+    @let t = trip()!;
+
+    @if (r.stops.length > 0) {
+      <p class="section-label">Stops · {{ r.stops.length }}</p>
+      <ul class="group list">
+        @for (stop of r.stops; track stop.id) {
+          <li>
+            <a
+              class="hit"
+              [routerLink]="['/trips', t.id]"
+              [queryParams]="{ day: stop.date ?? 'ideas' }"
+            >
+              <span class="txt">
+                <span class="name">{{ stop.name }}</span>
+                <span class="meta">
+                  {{ stop.date ? dayTitle(stop.date) : 'Idea'
+                  }}{{ stopMeta(stop) ? ' · ' + stopMeta(stop) : '' }}
+                </span>
+              </span>
+              <span class="chevron">›</span>
+            </a>
+          </li>
+        }
+      </ul>
+    }
+
+    @if (!typed() || r.pins.length > 0) {
+      <p class="section-label">{{ typed() ? 'Pins' : 'All pins' }} · {{ r.pins.length }}</p>
+      <ul class="group list">
+        @for (pin of r.pins; track pin.id) {
+          <li>
+            <a class="hit" [routerLink]="['/trips', t.id, 'pins', pin.id]">
+              <span class="pin-dot" [style.background]="pinStyle[pin.category].color"></span>
+              <span class="txt">
+                <span class="name">{{ pin.name }}</span>
+                <span class="meta"
+                  >{{ pinStyle[pin.category].label }} · by {{ memberName(pin.createdBy) }}</span
+                >
+                @if (pin.note) {
+                  <span class="meta note">{{ pin.note }}</span>
+                }
+              </span>
+              <span class="chevron">›</span>
+            </a>
+          </li>
+        } @empty {
+          <li class="empty">No pins yet.</li>
+        }
+      </ul>
+    }
+
+    @if (typed() && r.stops.length === 0 && r.pins.length === 0) {
+      <p class="state">Nothing on this trip matches “{{ typed() }}”.</p>
+    }
+
+    @if (canEdit() && typed().length >= 2) {
+      <a
+        class="google"
+        [routerLink]="['/trips', t.id, 'pins', 'new']"
+        [queryParams]="{ q: typed() }"
+      >
+        Search Google for “{{ typed() }}” and pin it ›
+      </a>
+    }
+  }
+</main>

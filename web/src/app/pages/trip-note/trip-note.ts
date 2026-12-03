@@ -36,6 +36,11 @@ export class TripNotePage implements OnInit, OnDestroy {
   protected readonly title = signal('');
   protected readonly draft = signal('');
 
+  /** Items typed here that the server hasn't confirmed yet, shown straight away */
+  private readonly pending = signal<NoteItem[]>([]);
+  protected readonly items = computed(() => [...(this.note()?.items ?? []), ...this.pending()]);
+  protected readonly isPending = (item: NoteItem) => item.id.startsWith('temp-');
+
   private titleFocused = false;
   private stopWatching: (() => void) | null = null;
 
@@ -135,11 +140,23 @@ export class TripNotePage implements OnInit, OnDestroy {
     const note = this.note();
     const text = this.draft().trim().slice(0, 200);
     if (!note || !text) return;
-    this.draft.set(''); // clear straight away; the cursor stays for the next item
+    // Show it at once (faded); the server's reply replaces it
+    const temp: NoteItem = {
+      id: `temp-${crypto.randomUUID()}`,
+      text,
+      done: false,
+      createdBy: this.meService.me()?.id ?? '',
+      createdAt: new Date().toISOString(),
+    };
+    this.pending.update((list) => [...list, temp]);
+    this.draft.set('');
     try {
-      this.show(await this.notesService.addItem(this.id(), note.id, text));
+      const saved = await this.notesService.addItem(this.id(), note.id, text);
+      this.pending.update((list) => list.filter((i) => i.id !== temp.id));
+      this.show(saved);
     } catch (err) {
-      this.draft.set(text); // give the text back so nothing is lost
+      this.pending.update((list) => list.filter((i) => i.id !== temp.id));
+      if (!this.draft()) this.draft.set(text); // give the text back so nothing is lost
       this.toast.show(apiErrorMessage(err));
     }
   }
@@ -147,7 +164,7 @@ export class TripNotePage implements OnInit, OnDestroy {
   /** Optimistic: the tick shows at once; if saving fails, it's undone and explained. */
   protected async toggle(item: NoteItem): Promise<void> {
     const note = this.note();
-    if (!note || !this.canEdit()) return;
+    if (!note || !this.canEdit() || this.isPending(item)) return;
     const done = !item.done;
     this.note.set({
       ...note,
@@ -163,7 +180,7 @@ export class TripNotePage implements OnInit, OnDestroy {
 
   protected async removeItem(item: NoteItem): Promise<void> {
     const note = this.note();
-    if (!note) return;
+    if (!note || this.isPending(item)) return;
     try {
       this.show(await this.notesService.removeItem(this.id(), note.id, item.id));
     } catch (err) {
