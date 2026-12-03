@@ -20,3 +20,48 @@
   color: var(--tl-muted);
   font-size: 15px;
 }
+
+/* My Location button (bottom-right, over the map) */
+.locate {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+  cursor: pointer;
+
+  svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: var(--tl-muted);
+    stroke-width: 2;
+    stroke-linejoin: round;
+  }
+
+  &.on svg {
+    fill: #007aff;
+    stroke: #007aff;
+  }
+
+  &.finding svg {
+    stroke: #007aff;
+    animation: tl-blink 1s ease-in-out infinite;
+  }
+}
+
+@keyframes tl-blink {
+  50% {
+    opacity: 0.35;
+  }
+}

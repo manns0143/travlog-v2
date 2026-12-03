@@ -21,7 +21,9 @@ import { createHtmlMarker } from '../../core/maps/html-marker';
 import { BED_SVG, PLANE_SVG } from '../../core/maps/icons';
 import { MapLoaderService, type MapsLibs } from '../../core/maps/map-loader.service';
 import { MAP_STYLE } from '../../core/maps/map-style';
+import { MyLocationService, type MyPosition } from '../../core/maps/my-location.service';
 import { createPinLayer, type PinLayer } from '../../core/maps/pin-layer';
+import { ToastService } from '../../core/toast.service';
 
 const BLUE = '#007AFF';
 
@@ -60,6 +62,18 @@ interface Drawn {
     @if (error()) {
       <p class="map-error">{{ error() }}</p>
     }
+    @if (ready()) {
+      <button
+        type="button"
+        class="locate"
+        [class.on]="following()"
+        [class.finding]="myLocation.status() === 'finding'"
+        aria-label="My location"
+        (click)="locate()"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4 4 10.5l7 2.5 2.5 7z" /></svg>
+      </button>
+    }
   `,
   styleUrl: './trip-map.scss',
 })
@@ -80,15 +94,24 @@ export class TripMap implements OnDestroy {
 
   private readonly canvas = viewChild.required<ElementRef<HTMLDivElement>>('canvas');
   private readonly loader = inject(MapLoaderService);
+  private readonly toast = inject(ToastService);
+  protected readonly myLocation = inject(MyLocationService);
 
   protected readonly error = signal<string | null>(null);
-  private readonly ready = signal(false);
+  protected readonly ready = signal(false);
+  /** The locate button is blue while the map is centred on you. */
+  protected readonly following = signal(false);
 
   private libs: MapsLibs | null = null;
   private map: google.maps.Map | null = null;
   private pinLayer: PinLayer | null = null;
   private drawn: Drawn[] = [];
   private readonly pinElements = new Map<string, HTMLElement>();
+
+  // My Location
+  private meDot: google.maps.OverlayView | null = null;
+  private meHalo: google.maps.Circle | null = null;
+  private centreOnNextFix = false;
 
   constructor() {
     afterNextRender(() => void this.init());
@@ -119,6 +142,24 @@ export class TripMap implements OnDestroy {
       if (!this.ready()) return;
       untracked(() => this.pinLayer?.select(id));
     });
+
+    // My Location: move the blue dot with each new fix
+    effect(() => {
+      const me = this.myLocation.position();
+      if (!this.ready()) return;
+      untracked(() => this.drawMe(me));
+    });
+
+    // My Location: say why it failed
+    effect(() => {
+      const message = this.myLocation.error();
+      if (!message) return;
+      untracked(() => {
+        this.following.set(false);
+        this.centreOnNextFix = false;
+        this.toast.show(message);
+      });
+    });
   }
 
   private async init(): Promise<void> {
@@ -135,6 +176,8 @@ export class TripMap implements OnDestroy {
         backgroundColor: '#F4F3EF',
       });
       this.pinLayer = createPinLayer(this.libs.maps, this.map, (id) => this.pinSelected.emit(id));
+      // Moving the map by hand stops "following"
+      this.map.addListener('dragstart', () => this.following.set(false));
       this.ready.set(true);
     } catch (err) {
       this.error.set(
@@ -144,6 +187,64 @@ export class TripMap implements OnDestroy {
       );
     }
   }
+
+  /* ---------- My Location ---------- */
+
+  protected locate(): void {
+    const me = this.myLocation.position();
+    this.following.set(true);
+    if (me) {
+      this.centreOn(me);
+    } else {
+      this.centreOnNextFix = true;
+      this.myLocation.start();
+    }
+  }
+
+  private centreOn(me: MyPosition): void {
+    const map = this.map!;
+    map.panTo({ lat: me.lat, lng: me.lng });
+    if ((map.getZoom() ?? 0) < 15) map.setZoom(15);
+  }
+
+  private drawMe(me: MyPosition | null): void {
+    const { maps } = this.libs!;
+    const map = this.map!;
+
+    this.meDot?.setMap(null);
+    this.meDot = null;
+    if (!me) {
+      this.meHalo?.setMap(null);
+      this.meHalo = null;
+      return;
+    }
+
+    const dot = document.createElement('div');
+    dot.className = 'tl-me';
+    this.meDot = createHtmlMarker(maps, map, { lat: me.lat, lng: me.lng }, dot);
+
+    if (this.meHalo) {
+      this.meHalo.setCenter({ lat: me.lat, lng: me.lng });
+      this.meHalo.setRadius(me.accuracy);
+    } else {
+      this.meHalo = new maps.Circle({
+        map,
+        center: { lat: me.lat, lng: me.lng },
+        radius: me.accuracy,
+        fillColor: BLUE,
+        fillOpacity: 0.1,
+        strokeOpacity: 0,
+        clickable: false,
+      });
+    }
+
+    if (this.centreOnNextFix) {
+      this.centreOnNextFix = false;
+      this.centreOn(me);
+    }
+  }
+
+  /* ---------- The day ---------- */
 
   private line(path: LatLng[] | google.maps.LatLng[], options: google.maps.PolylineOptions): void {
     const polyline = new this.libs!.maps.Polyline({
@@ -225,6 +326,7 @@ export class TripMap implements OnDestroy {
   private fit(points: LatLng[]): void {
     const map = this.map!;
     if (points.length === 0) return;
+    this.following.set(false);
     if (points.length === 1) {
       map.setCenter(points[0]!);
       map.setZoom(15);
@@ -244,5 +346,9 @@ export class TripMap implements OnDestroy {
     for (const item of this.drawn) item.setMap(null);
     this.drawn = [];
     this.pinLayer?.remove();
+    // GPS off when leaving the trip page
+    this.meDot?.setMap(null);
+    this.meHalo?.setMap(null);
+    this.myLocation.stop();
   }
 }
