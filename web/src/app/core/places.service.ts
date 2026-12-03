@@ -1,7 +1,13 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
-import type { AutocompleteRequest, PlaceLocation, PlaceSuggestion } from '@travlog/shared';
+import type {
+  AutocompleteRequest,
+  PhotoUrlResponse,
+  PlaceInfo,
+  PlaceLocation,
+  PlaceSuggestion,
+} from '@travlog/shared';
 import { environment } from '../../environments/environment';
 
 @Injectable({ providedIn: 'root' })
@@ -22,5 +28,22 @@ export class PlacesService {
         params: { session: sessionToken },
       }),
     );
+  }
+
+  /** Rating, hours, reviews and the list of photos. Counts against the daily "reviews and hours" allowance. */
+  info(placeId: string): Promise<PlaceInfo> {
+    return firstValueFrom(
+      this.http.get<PlaceInfo>(`${this.api}/places/${encodeURIComponent(placeId)}/info`),
+    );
+  }
+
+  /** A short-lived image link for one photo. Counts against the daily photo allowance. */
+  async photoUrl(photoName: string, width = 800): Promise<string> {
+    const res = await firstValueFrom(
+      this.http.get<PhotoUrlResponse>(`${this.api}/places/photo`, {
+        params: { name: photoName, w: width },
+      }),
+    );
+    return res.url;
   }
 }

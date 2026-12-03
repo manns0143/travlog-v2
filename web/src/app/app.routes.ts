@@ -77,6 +77,12 @@ export const routes: Routes = [
       import('./pages/trip-add-stop/trip-add-stop').then((m) => m.TripAddStopPage),
   },
   {
+    path: 'trips/:id/compare',
+    title: 'Compare · Travlog',
+    canActivate: [requireProfile],
+    loadComponent: () => import('./pages/trip-compare/trip-compare').then((m) => m.TripComparePage),
+  },
+  {
     path: 'trips/:id',
     title: 'Trip · Travlog',
     canActivate: [requireProfile],
@@ -100,6 +106,12 @@ export const routes: Routes = [
     title: 'Trips · Travlog',
     canActivate: [requireProfile],
     loadComponent: () => import('./pages/trips/trips').then((m) => m.TripsPage),
+  },
+  {
+    path: 'places/:placeId',
+    title: 'Place · Travlog',
+    canActivate: [requireProfile],
+    loadComponent: () => import('./pages/place-info/place-info').then((m) => m.PlaceInfoPage),
   },
   { path: '**', redirectTo: '' },
 ];

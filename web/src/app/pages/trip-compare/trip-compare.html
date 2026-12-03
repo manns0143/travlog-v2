@@ -1,0 +1,84 @@
+<main class="screen">
+  <nav class="topbar">
+    <a class="back" [routerLink]="['/trips', id()]" [queryParams]="{ day: day() }">‹ Trip</a>
+  </nav>
+  <h1 class="large-title">Compare</h1>
+
+  @if (loadError()) {
+    <p class="state">{{ loadError() }}</p>
+  } @else if (trip()) {
+    <div class="pair">
+      <div class="group">
+        <label class="row">
+          <span class="muted">From</span>
+          <select aria-label="From" (change)="choose('from', $event)">
+            <option value="" disabled [selected]="!fromId()">Choose a place</option>
+            @for (o of options(); track o.id) {
+              <option [value]="o.id" [selected]="o.id === fromId()">{{ o.label }}</option>
+            }
+          </select>
+        </label>
+        <label class="row">
+          <span class="muted">To</span>
+          <select aria-label="To" (change)="choose('to', $event)">
+            <option value="" disabled [selected]="!toId()">Choose a place</option>
+            @for (o of options(); track o.id) {
+              <option [value]="o.id" [selected]="o.id === toId()">{{ o.label }}</option>
+            }
+          </select>
+        </label>
+      </div>
+      <button class="swap" type="button" aria-label="Swap From and To" (click)="swap()">⇅</button>
+    </div>
+
+    @if (samePlace()) {
+      <p class="footnote">Pick two different places.</p>
+    } @else if (fromStop() && toStop()) {
+      <p class="section-label">Getting there</p>
+      <div class="group">
+        @for (row of MODE_ROWS; track row.mode) {
+          @let state = results()[row.mode];
+          <div class="row mode">
+            <span class="mode-name">
+              {{ row.label }}
+              @if (fastest() === row.mode) {
+                <span class="fastest">Fastest</span>
+              }
+            </span>
+            <span class="mode-result">
+              @switch (state.kind) {
+                @case ('idle') {
+                  @if (!row.auto) {
+                    <button class="check-bike" type="button" (click)="run(row.mode)">Check</button>
+                  }
+                }
+                @case ('loading') {
+                  <span class="muted">…</span>
+                }
+                @case ('none') {
+                  <span class="muted">No route</span>
+                }
+                @case ('error') {
+                  <span class="danger small">{{ state.message }}</span>
+                }
+                @case ('ok') {
+                  <strong>{{ formatDuration(state.route.durationSeconds) }}</strong>
+                  <span class="muted">· {{ formatDistance(state.route.distanceMeters) }}</span>
+                  <a class="go" [href]="goUrl(row.mode)" target="_blank" rel="noopener">Go ›</a>
+                }
+              }
+            </span>
+          </div>
+        }
+      </div>
+      <p class="footnote">
+        Car times include live traffic. Motorbike has a small daily allowance, so it only runs when
+        you tap Check.
+      </p>
+    } @else {
+      <p class="footnote">Choose where you’re starting and where you’re going.</p>
+    }
+  } @else {
+    <p class="state">Loading…</p>
+  }
+</main>
