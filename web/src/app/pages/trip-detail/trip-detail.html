@@ -157,6 +157,16 @@
         </a>
       }
 
+      @if (stops().length + pins().length >= 2) {
+        <a
+          class="compare-link"
+          [routerLink]="['/trips', trip.id, 'compare']"
+          [queryParams]="{ day: selectedDate() === IDEAS ? undefined : selectedDate() }"
+        >
+          Compare ways to get around ›
+        </a>
+      }
+
       <p class="section-label">Pins · {{ pins().length }}</p>
       <ul class="stops">
         @for (pin of pins(); track pin.id) {

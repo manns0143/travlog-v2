@@ -33,6 +33,19 @@
         >Navigate</a
       >
 
+      <div class="group place-links">
+        @if (p.placeId) {
+          <a class="row" [routerLink]="['/places', p.placeId]" [queryParams]="{ name: p.name }">
+            <span class="link-text">Photos, reviews and hours</span>
+            <span class="chevron">›</span>
+          </a>
+        }
+        <a class="row" [routerLink]="['/trips', id(), 'compare']" [queryParams]="{ to: p.id }">
+          <span class="link-text">Compare ways to get there</span>
+          <span class="chevron">›</span>
+        </a>
+      </div>
+
       @if (canDelete()) {
         <div class="group delete">
           <div class="row">

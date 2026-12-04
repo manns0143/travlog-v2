@@ -68,3 +68,20 @@
   font-size: 15px;
   cursor: pointer;
 }
+
+.place-links {
+  margin-top: 16px;
+
+  .row {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .link-text {
+    color: var(--tl-accent);
+  }
+
+  .chevron {
+    color: var(--tl-muted);
+  }
+}

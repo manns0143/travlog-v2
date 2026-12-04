@@ -27,6 +27,23 @@
       </div>
     </div>
 
+    <div class="group place-links">
+      @if (s.placeId) {
+        <a class="row" [routerLink]="['/places', s.placeId]" [queryParams]="{ name: s.name }">
+          <span class="link-text">Photos, reviews and hours</span>
+          <span class="chevron">›</span>
+        </a>
+      }
+      <a
+        class="row"
+        [routerLink]="['/trips', id(), 'compare']"
+        [queryParams]="{ day: s.date ?? undefined, to: s.id }"
+      >
+        <span class="link-text">Compare ways to get there</span>
+        <span class="chevron">›</span>
+      </a>
+    </div>
+
     <fieldset [disabled]="!canEdit()">
       <p class="section-label">Name</p>
       <div class="group">

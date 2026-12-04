@@ -1,11 +1,13 @@
 import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import type { RouteMode, RouteResult, Stop, Trip } from '@travlog/shared';
+import type { LatLng, Pin, RouteMode, RouteResult, Stop, Trip } from '@travlog/shared';
 import { tripDates } from '@travlog/shared';
 import { apiErrorMessage } from '../../core/api-error';
+import { todayIso } from '../../core/dates';
 import { DirectionsService } from '../../core/directions.service';
 import { targetValue } from '../../core/dom';
 import { ItineraryService } from '../../core/itinerary.service';
+import { PinsService } from '../../core/pins.service';
 import { formatDistance, formatDuration, mapsDirectionsUrl } from '../../core/route-format';
 import { TripsService } from '../../core/trips.service';
 
@@ -36,6 +38,13 @@ const IDLE: Record<RouteMode, ModeState> = {
   motorbike: { kind: 'idle' },
 };
 
+/** A stop or a pin: anything with a name and a position. */
+interface Place {
+  id: string;
+  label: string;
+  location: LatLng;
+}
+
 @Component({
   selector: 'tl-trip-compare',
   imports: [RouterLink],
@@ -44,22 +53,23 @@ const IDLE: Record<RouteMode, ModeState> = {
 })
 export class TripComparePage implements OnInit {
   readonly id = input.required<string>();
-  /** Optional ?day=, ?from=, ?to= (stop ids) */
+  /** Optional ?day=, ?from=, ?to= (stop or pin ids) */
   readonly day = input<string | undefined>();
   readonly from = input<string | undefined>();
   readonly to = input<string | undefined>();
 
   private readonly trips = inject(TripsService);
   private readonly itinerary = inject(ItineraryService);
+  private readonly pinsService = inject(PinsService);
   private readonly directions = inject(DirectionsService);
 
   protected readonly MODE_ROWS = MODE_ROWS;
-  protected readonly targetValue = targetValue;
   protected readonly formatDuration = formatDuration;
   protected readonly formatDistance = formatDistance;
 
   protected readonly trip = signal<Trip | null>(null);
   private readonly stops = signal<Stop[]>([]);
+  private readonly pins = signal<Pin[]>([]);
   protected readonly loadError = signal<string | null>(null);
   protected readonly fromId = signal('');
   protected readonly toId = signal('');
@@ -68,23 +78,36 @@ export class TripComparePage implements OnInit {
   /** Remembered for this visit, so switching back and forth doesn't ask Google again. */
   private readonly cache = new Map<string, RouteResult | null>();
 
-  /** Every stop, labelled "Day 3 · Tam Coc" or "Idea · Sapa". */
-  protected readonly options = computed(() => {
+  private readonly days = computed(() => {
     const t = this.trip();
-    const days = t?.startDate && t.endDate ? tripDates(t.startDate, t.endDate) : [];
+    return t?.startDate && t.endDate ? tripDates(t.startDate, t.endDate) : [];
+  });
+
+  /** Stops, labelled "Day 3 · Tam Coc" or "Idea · Sapa", in trip order. */
+  protected readonly stopOptions = computed<Place[]>(() => {
+    const days = this.days();
     return [...this.stops()]
       .sort((a, b) => (a.date ?? '9999').localeCompare(b.date ?? '9999') || a.order - b.order)
-      .map((stop) => ({
-        id: stop.id,
-        label: `${stop.date ? `Day ${days.indexOf(stop.date) + 1}` : 'Idea'} · ${stop.name}`,
+      .map((s) => ({
+        id: s.id,
+        label: `${s.date ? `Day ${days.indexOf(s.date) + 1}` : 'Idea'} · ${s.name}`,
+        location: s.location,
       }));
   });
 
-  protected readonly fromStop = computed(
-    () => this.stops().find((s) => s.id === this.fromId()) ?? null,
+  /** Pins, A to Z. */
+  protected readonly pinOptions = computed<Place[]>(() =>
+    [...this.pins()]
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .map((p) => ({ id: p.id, label: `Pin · ${p.name}`, location: p.location })),
   );
-  protected readonly toStop = computed(
-    () => this.stops().find((s) => s.id === this.toId()) ?? null,
+
+  private readonly places = computed(() => [...this.stopOptions(), ...this.pinOptions()]);
+  protected readonly fromPlace = computed(
+    () => this.places().find((p) => p.id === this.fromId()) ?? null,
+  );
+  protected readonly toPlace = computed(
+    () => this.places().find((p) => p.id === this.toId()) ?? null,
   );
   protected readonly samePlace = computed(() => !!this.fromId() && this.fromId() === this.toId());
 
@@ -102,15 +125,19 @@ export class TripComparePage implements OnInit {
 
   async ngOnInit(): Promise<void> {
     try {
-      const [trip, stops] = await Promise.all([
+      const [trip, stops, pins] = await Promise.all([
         this.trips.get(this.id()),
         this.itinerary.list(this.id()),
+        this.pinsService.list(this.id()),
       ]);
       this.trip.set(trip);
       this.stops.set(stops);
+      this.pins.set(pins);
 
-      // Default From: that day's hotel, else its first stop (like v1)
-      const dayStops = stops.filter((s) => s.date === this.day()).sort((a, b) => a.order - b.order);
+      // Default From: that day's hotel, else its first stop (like v1). No ?day = today, during the trip.
+      const today = todayIso();
+      const day = this.day() ?? (this.days().includes(today) ? today : undefined);
+      const dayStops = stops.filter((s) => s.date === day).sort((a, b) => a.order - b.order);
       const start = dayStops.find((s) => s.kind === 'hotel') ?? dayStops[0];
       this.fromId.set(this.from() ?? start?.id ?? '');
       this.toId.set(this.to() ?? '');
@@ -135,13 +162,13 @@ export class TripComparePage implements OnInit {
   /** Clears the results and runs the automatic modes for the current pair. */
   private compare(): void {
     this.results.set({ ...IDLE });
-    if (!this.fromStop() || !this.toStop() || this.samePlace()) return;
+    if (!this.fromPlace() || !this.toPlace() || this.samePlace()) return;
     for (const row of MODE_ROWS) if (row.auto) void this.run(row.mode);
   }
 
   protected async run(mode: RouteMode): Promise<void> {
-    const from = this.fromStop();
-    const to = this.toStop();
+    const from = this.fromPlace();
+    const to = this.toPlace();
     if (!from || !to) return;
 
     const key = `${from.id}|${to.id}|${mode}`;
@@ -166,8 +193,8 @@ export class TripComparePage implements OnInit {
   }
 
   protected goUrl(mode: RouteMode): string {
-    const from = this.fromStop();
-    const to = this.toStop();
+    const from = this.fromPlace();
+    const to = this.toPlace();
     return from && to ? mapsDirectionsUrl(from.location, to.location, mode) : '';
   }
 }

@@ -9,31 +9,39 @@
   } @else if (trip()) {
     <div class="pair">
       <div class="group">
-        <label class="row">
-          <span class="muted">From</span>
-          <select aria-label="From" (change)="choose('from', $event)">
-            <option value="" disabled [selected]="!fromId()">Choose a place</option>
-            @for (o of options(); track o.id) {
-              <option [value]="o.id" [selected]="o.id === fromId()">{{ o.label }}</option>
-            }
-          </select>
-        </label>
-        <label class="row">
-          <span class="muted">To</span>
-          <select aria-label="To" (change)="choose('to', $event)">
-            <option value="" disabled [selected]="!toId()">Choose a place</option>
-            @for (o of options(); track o.id) {
-              <option [value]="o.id" [selected]="o.id === toId()">{{ o.label }}</option>
-            }
-          </select>
-        </label>
+        @for (which of ['from', 'to']; track which) {
+          @let selected = which === 'from' ? fromId() : toId();
+          <label class="row">
+            <span class="muted">{{ which === 'from' ? 'From' : 'To' }}</span>
+            <select
+              [attr.aria-label]="which === 'from' ? 'From' : 'To'"
+              (change)="choose($any(which), $event)"
+            >
+              <option value="" disabled [selected]="!selected">Choose a place</option>
+              @if (stopOptions().length > 0) {
+                <optgroup label="Stops">
+                  @for (o of stopOptions(); track o.id) {
+                    <option [value]="o.id" [selected]="o.id === selected">{{ o.label }}</option>
+                  }
+                </optgroup>
+              }
+              @if (pinOptions().length > 0) {
+                <optgroup label="Pins">
+                  @for (o of pinOptions(); track o.id) {
+                    <option [value]="o.id" [selected]="o.id === selected">{{ o.label }}</option>
+                  }
+                </optgroup>
+              }
+            </select>
+          </label>
+        }
       </div>
       <button class="swap" type="button" aria-label="Swap From and To" (click)="swap()">⇅</button>
     </div>
 
     @if (samePlace()) {
       <p class="footnote">Pick two different places.</p>
-    } @else if (fromStop() && toStop()) {
+    } @else if (fromPlace() && toPlace()) {
       <p class="section-label">Getting there</p>
       <div class="group">
         @for (row of MODE_ROWS; track row.mode) {
