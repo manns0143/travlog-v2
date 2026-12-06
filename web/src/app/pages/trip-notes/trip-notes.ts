@@ -52,6 +52,7 @@ export class TripNotesPage implements OnInit, OnDestroy {
           if (message.type === 'trip.deleted') this.lose('This trip was deleted.');
         },
         onAccessLost: () => this.lose('You no longer have access to this trip.'),
+        onResync: () => void this.reload(),
       });
     } catch (err) {
       this.loadError.set(apiErrorMessage(err));
@@ -60,6 +61,14 @@ export class TripNotesPage implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.stopWatching?.();
+  }
+
+  private async reload(): Promise<void> {
+    try {
+      this.notes.set(await this.notesService.list(this.id()));
+    } catch {
+      // keep what's on screen; the next reconnect tries again
+    }
   }
 
   private lose(message: string): void {

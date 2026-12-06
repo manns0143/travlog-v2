@@ -83,6 +83,7 @@ export class TripNotePage implements OnInit, OnDestroy {
           if (message.type === 'trip.deleted') this.leave('This trip was deleted.', true);
         },
         onAccessLost: () => this.leave('You no longer have access to this trip.', true),
+        onResync: () => void this.reload(),
       });
     } catch (err) {
       this.loadError.set(apiErrorMessage(err));
@@ -97,6 +98,17 @@ export class TripNotePage implements OnInit, OnDestroy {
   private show(note: Note): void {
     this.note.set(note);
     if (!this.titleFocused) this.title.set(note.title);
+  }
+
+  private async reload(): Promise<void> {
+    try {
+      const notes = await this.notesService.list(this.id());
+      const fresh = notes.find((n) => n.id === this.noteId());
+      if (fresh) this.show(fresh);
+      else this.leave('This note was deleted.');
+    } catch {
+      // keep what's on screen; the next reconnect tries again
+    }
   }
 
   private leave(message: string, toTrips = false): void {

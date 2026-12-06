@@ -172,6 +172,7 @@ export class TripDetailPage implements OnInit, OnDestroy {
       this.stopWatching = this.live.watchTrip(trip.id, {
         onEvent: (message) => this.onLive(message),
         onAccessLost: () => this.lose('You no longer have access to this trip.'),
+        onResync: () => void this.resync(),
       });
     } catch (err) {
       this.state.set(
@@ -252,6 +253,24 @@ export class TripDetailPage implements OnInit, OnDestroy {
     const selected = this.selectedDate();
     if (selected !== IDEAS && (touched === 'all' || touched.includes(selected))) {
       void this.loadLines(trip.id, selected);
+    }
+  }
+
+  /** After a reconnect: anything may have changed while we weren't listening. */
+  private async resync(): Promise<void> {
+    try {
+      const [trip, stops, pins] = await Promise.all([
+        this.trips.get(this.id()),
+        this.itinerary.list(this.id()),
+        this.pinsService.list(this.id()),
+      ]);
+      this.stops.set(stops);
+      this.pins.set(pins);
+      this.state.set({ kind: 'ok', trip });
+      this.refreshLines('all');
+    } catch (err) {
+      if (isNotFound(err)) this.lose('You no longer have access to this trip.');
+      // Other errors: keep what's on screen; the next reconnect tries again
     }
   }
 
