@@ -50,6 +50,7 @@ const texts = (el: HTMLElement, selector: string) =>
   [...el.querySelectorAll(selector)].map((node) => node.textContent?.trim());
 
 describe('TripsPage', () => {
+  window.matchMedia = vi.fn(() => ({ matches: false }) as MediaQueryList);
   it('groups trips into now & upcoming, past, and places I’ve been', async () => {
     const el = await render([
       trip('Past trip', inDays(-30), inDays(-25)), // API order: newest first, undated last
