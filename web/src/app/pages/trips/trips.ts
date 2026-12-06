@@ -1,5 +1,5 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import type { TripSummary } from '@travlog/shared';
 import { apiErrorMessage } from '../../core/api-error';
 import { flagEmoji } from '../../core/countries';
@@ -8,6 +8,8 @@ import { MeService } from '../../core/me.service';
 import { roleLabel } from '../../core/roles';
 import { TripsService } from '../../core/trips.service';
 import { InstallBanner } from '../../components/install-banner/install-banner';
+import { Globe } from '../../components/globe/globe';
+import { summariseTrips } from '../../core/globe/globe-data';
 
 interface TripGroup {
   title: string;
@@ -16,7 +18,7 @@ interface TripGroup {
 
 @Component({
   selector: 'tl-trips',
-  imports: [RouterLink, InstallBanner],
+  imports: [RouterLink, InstallBanner, Globe],
   templateUrl: './trips.html',
   styleUrl: './trips.scss',
 })
@@ -32,6 +34,15 @@ export class TripsPage implements OnInit {
   protected readonly roleLabel = roleLabel;
 
   protected readonly initial = computed(() => this.me()?.name.charAt(0).toUpperCase() ?? '?');
+
+  private readonly router = inject(Router);
+
+  /** Visited countries and the next trip, for the globe */
+  protected readonly globe = computed(() => summariseTrips(this.trips() ?? []));
+
+  protected openCountry(code: string): void {
+    void this.router.navigate(['/countries', code]);
+  }
 
   protected readonly groups = computed<TripGroup[]>(() => {
     const all = this.trips() ?? [];

@@ -1,0 +1,43 @@
+:host {
+  display: block;
+}
+
+.stage {
+  position: relative;
+  width: 100%;
+  max-width: 360px;
+  height: 300px;
+  margin: 4px auto 0;
+}
+
+.layer {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+}
+
+.touch {
+  cursor: grab;
+  // The globe gets the finger, not the page (otherwise dragging scrolls the list)
+  touch-action: none;
+
+  &:active {
+    cursor: grabbing;
+  }
+}
+
+.hint {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--tl-muted);
+  font-size: 15px;
+}
+
+.caption {
+  margin: 6px 0 0;
+  text-align: center;
+  color: var(--tl-muted);
+  font-size: 13px;
+}

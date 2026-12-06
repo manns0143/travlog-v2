@@ -15,6 +15,16 @@
 
   <tl-install-banner />
 
+  @if (trips(); as list) {
+    @if (list.length > 0) {
+      <tl-globe
+        [summary]="globe()"
+        [focus]="me()?.homeCountry ?? null"
+        (countryPicked)="openCountry($event)"
+      />
+    }
+  }
+
   @if (error()) {
     <p class="state">
       {{ error() }}<br />

@@ -7,6 +7,7 @@ import { MeService } from '../../core/me.service';
 import { TripsService } from '../../core/trips.service';
 import { baseMe } from '../../../testing/fixtures';
 import { TripsPage } from './trips';
+import { CountriesGeoService } from '../../core/globe/countries-geo.service';
 
 /** A date n days from today, so the tests keep working whatever the real date is. */
 function inDays(n: number): string {
@@ -35,6 +36,7 @@ async function render(trips: TripSummary[]) {
       provideRouter([]),
       { provide: TripsService, useValue: { list: async () => trips } },
       { provide: MeService, useValue: { me: signal(baseMe) } },
+      { provide: CountriesGeoService, useValue: { load: async () => [] } },
     ],
   });
   const fixture = TestBed.createComponent(TripsPage);
@@ -48,6 +50,9 @@ async function render(trips: TripSummary[]) {
 
 const texts = (el: HTMLElement, selector: string) =>
   [...el.querySelectorAll(selector)].map((node) => node.textContent?.trim());
+
+// jsdom can't draw: give the globe's canvas a do-nothing context
+HTMLCanvasElement.prototype.getContext = vi.fn(() => null) as never;
 
 describe('TripsPage', () => {
   window.matchMedia = vi.fn(() => ({ matches: false }) as MediaQueryList);
