@@ -71,6 +71,9 @@ export class Globe {
   });
 
   private shapes: CountryShape[] = [];
+  /** Lighter outlines, drawn while a finger is spinning the globe. */
+  private lightShapes: CountryShape[] = [];
+  private moving = false;
   private readonly projection = geoOrthographic().clipAngle(90).precision(0.5);
   private rotation: Rotation = [-78, -20, 0]; // India-ish, until we know better
   private aimed = false;
@@ -112,6 +115,8 @@ export class Globe {
   private async load(): Promise<void> {
     try {
       this.shapes = await this.geo.load();
+      // The light version is a nice-to-have: without it, dragging just uses the detailed one
+      this.lightShapes = await this.geo.load('110m').catch(() => this.shapes);
       this.state.set('ready');
       this.aim();
       this.queueDraw();
@@ -171,6 +176,8 @@ export class Globe {
     const path = geoPath(this.projection, ctx);
     const { visits } = this.summary();
 
+    const shapes = this.moving && this.lightShapes.length > 0 ? this.lightShapes : this.shapes;
+
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     ctx.clearRect(0, 0, this.size, this.size);
 
@@ -189,11 +196,11 @@ export class Globe {
 
     // Land, then visited countries on top
     ctx.beginPath();
-    for (const shape of this.shapes) path(shape);
+    for (const shape of shapes) path(shape);
     ctx.fillStyle = GLOBE_COLORS.land;
     ctx.fill();
 
-    for (const shape of this.shapes) {
+    for (const shape of shapes) {
       const shade = shape.id ? visitedShade(visits.get(shape.id as CountryCode) ?? 0) : null;
       if (!shade) continue;
       ctx.beginPath();
@@ -204,7 +211,7 @@ export class Globe {
 
     // Borders
     ctx.beginPath();
-    for (const shape of this.shapes) path(shape);
+    for (const shape of shapes) path(shape);
     ctx.strokeStyle = GLOBE_COLORS.border;
     ctx.lineWidth = 0.6;
     ctx.stroke();
@@ -275,6 +282,7 @@ export class Globe {
     const dy = event.clientY - drag.y;
     if (!drag.moved && Math.hypot(dx, dy) < TAP_SLOP) return;
     drag.moved = true;
+    this.moving = true;
     this.rotation = dragRotation(drag.start, dx, dy, this.projection.scale());
     this.queueDraw();
   }
@@ -282,7 +290,14 @@ export class Globe {
   protected onUp(event: PointerEvent): void {
     const drag = this.drag;
     this.drag = null;
-    if (!drag || drag.id !== event.pointerId || drag.moved) return;
+    if (!drag || drag.id !== event.pointerId) return;
+
+    if (drag.moved) {
+      // Finger lifted: draw the detailed outline again
+      this.moving = false;
+      this.queueDraw();
+      return;
+    }
 
     // A tap: which country is under the finger?
     const box = this.pulse().nativeElement.getBoundingClientRect();
@@ -298,5 +313,9 @@ export class Globe {
 
   protected onCancel(): void {
     this.drag = null;
+    if (this.moving) {
+      this.moving = false;
+      this.queueDraw();
+    }
   }
 }

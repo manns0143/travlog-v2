@@ -8,23 +8,30 @@ import type { GeometryCollection, Topology } from 'topojson-specification';
 /** One country's outline. `id` is the 2-letter code, or undefined for untaggable shapes. */
 export type CountryShape = Feature<Geometry, null> & { id?: string };
 
-/** The world's outlines, loaded once per visit (the service worker keeps the file). */
+/** 50m = detailed (resting globe, country page); 110m = light (while the globe is being dragged). */
+export type OutlineDetail = '50m' | '110m';
+
+/** The world's outlines, loaded once per visit (the service worker keeps the files). */
 @Injectable({ providedIn: 'root' })
 export class CountriesGeoService {
   private readonly http = inject(HttpClient);
-  private shapes: Promise<CountryShape[]> | null = null;
+  private readonly cache = new Map<OutlineDetail, Promise<CountryShape[]>>();
 
-  load(): Promise<CountryShape[]> {
-    this.shapes ??= firstValueFrom(this.http.get<Topology>('geo/countries-50m.json'))
-      .then((topology) => {
-        const collection = feature(topology, topology.objects['countries'] as GeometryCollection);
-        return collection.features as unknown as CountryShape[];
-      })
-      .catch((err: unknown) => {
-        this.shapes = null; // let the next visit try again
-        throw err;
-      });
-    return this.shapes;
+  load(detail: OutlineDetail = '50m'): Promise<CountryShape[]> {
+    let shapes = this.cache.get(detail);
+    if (!shapes) {
+      shapes = firstValueFrom(this.http.get<Topology>(`geo/countries-${detail}.json`))
+        .then((topology) => {
+          const collection = feature(topology, topology.objects['countries'] as GeometryCollection);
+          return collection.features as unknown as CountryShape[];
+        })
+        .catch((err: unknown) => {
+          this.cache.delete(detail); // let the next visit try again
+          throw err;
+        });
+      this.cache.set(detail, shapes);
+    }
+    return shapes;
   }
 
   /** Finds a country's outline by its code ("VN"). */
