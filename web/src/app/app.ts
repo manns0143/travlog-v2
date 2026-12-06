@@ -10,6 +10,8 @@ import {
 } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { ToastHost } from './components/toast/toast';
+import { AppUpdateService } from './core/pwa/app-update.service';
+import { InstallService } from './core/pwa/install.service';
 
 @Component({
   selector: 'app-root',
@@ -34,4 +36,10 @@ export class App {
     ),
     { initialValue: true },
   );
+
+  constructor() {
+    // Start listening for the install prompt early: Chrome fires it once, soon after load
+    inject(InstallService);
+    inject(AppUpdateService).start();
+  }
 }

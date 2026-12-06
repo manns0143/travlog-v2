@@ -1,0 +1,32 @@
+@if (install.show()) {
+  <aside class="banner" aria-label="Install Travlog">
+    <img src="icons/icon-192.png" alt="" width="40" height="40" />
+    <span class="text">
+      <strong>Add Travlog to your home screen</strong>
+      <span class="muted">Opens full-screen, like an app.</span>
+    </span>
+    <button class="go" type="button" (click)="onInstall()">
+      {{ install.canPrompt() ? 'Install' : 'How' }}
+    </button>
+    <button class="x" type="button" aria-label="Don’t show again" (click)="install.dismiss()">
+      ×
+    </button>
+  </aside>
+
+  @if (showSteps()) {
+    <ol class="group steps">
+      @if (install.platform === 'ios') {
+        <li>Tap the <b>Share</b> button (the square with an arrow) in the browser bar.</li>
+        <li>
+          Scroll down and tap <b>Add to Home Screen</b>. Not there? Tap <b>Edit Actions…</b> and add
+          it.
+        </li>
+        <li>Open Travlog from your home screen and sign in once more.</li>
+      } @else {
+        <li>Tap <b>⋮</b> at the top right of Chrome.</li>
+        <li>Tap <b>Install app</b> or <b>Add to home screen</b>.</li>
+        <li>Open Travlog from your home screen.</li>
+      }
+    </ol>
+  }
+}

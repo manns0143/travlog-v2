@@ -7,6 +7,7 @@ import { describeDates, todayIso, tripTiming } from '../../core/dates';
 import { MeService } from '../../core/me.service';
 import { roleLabel } from '../../core/roles';
 import { TripsService } from '../../core/trips.service';
+import { InstallBanner } from '../../components/install-banner/install-banner';
 
 interface TripGroup {
   title: string;
@@ -15,7 +16,7 @@ interface TripGroup {
 
 @Component({
   selector: 'tl-trips',
-  imports: [RouterLink],
+  imports: [RouterLink, InstallBanner],
   templateUrl: './trips.html',
   styleUrl: './trips.scss',
 })
