@@ -1,0 +1,49 @@
+<div class="page">
+  <div class="map-area">
+    <tl-trip-map
+      class="map"
+      [pins]="onMap().items"
+      [fitPoints]="frame()"
+      (pinSelected)="openPlace($event)"
+    />
+    <nav class="float-nav">
+      <a class="float-button" routerLink="/">‹ Trips</a>
+    </nav>
+  </div>
+
+  <section class="panel">
+    <h1 class="title">{{ title() }}</h1>
+
+    @if (!valid()) {
+      <p class="state-small">There’s no country with that code.</p>
+    } @else if (error()) {
+      <p class="state-small">{{ error() }}</p>
+    } @else if (rows(); as list) {
+      @if (list.length === 0) {
+        <p class="muted">No trips to {{ name() }} yet.</p>
+        <a class="button-primary as-link" routerLink="/trips/new">New trip</a>
+      } @else {
+        <p class="muted">
+          {{ list.length }} {{ list.length === 1 ? 'trip' : 'trips' }} · {{ onMap().items.length }}
+          {{ onMap().items.length === 1 ? 'place' : 'places' }}
+        </p>
+        <div class="group">
+          @for (row of list; track row.trip.id) {
+            <a class="row trip" [routerLink]="['/trips', row.trip.id]">
+              <span class="text">
+                <span class="name">{{ row.trip.name }}</span>
+                <span class="meta">
+                  {{ describeDates(row.trip) }} · {{ row.places }}
+                  {{ row.places === 1 ? 'place' : 'places' }}
+                </span>
+              </span>
+              <span class="chevron">›</span>
+            </a>
+          }
+        </div>
+      }
+    } @else {
+      <p class="state-small">Loading…</p>
+    }
+  </section>
+</div>

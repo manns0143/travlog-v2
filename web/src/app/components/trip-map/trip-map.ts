@@ -87,6 +87,8 @@ export class TripMap implements OnDestroy {
   readonly pins = input<Pin[]>([]);
   readonly showPins = input(true);
   readonly selectedPinId = input<string | null>(null);
+  /** Frame these points instead of the day's stops (the country page). */
+  readonly fitPoints = input<LatLng[] | null>(null);
   /** Space (px) covered by other UI on each side, so pins aren't hidden under it. */
   readonly padding = input<google.maps.Padding>({ top: 40, right: 40, bottom: 40, left: 40 });
   readonly stopSelected = output<string>();
@@ -141,6 +143,12 @@ export class TripMap implements OnDestroy {
       const id = this.selectedPinId();
       if (!this.ready()) return;
       untracked(() => this.pinLayer?.select(id));
+    });
+
+    effect(() => {
+      const points = this.fitPoints();
+      if (!points || !this.ready()) return;
+      untracked(() => this.fit(points));
     });
 
     // My Location: move the blue dot with each new fix
