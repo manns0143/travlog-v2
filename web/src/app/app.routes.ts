@@ -1,5 +1,6 @@
 import type { Routes } from '@angular/router';
 import { guestOnly, requireProfile, requireSetup } from './core/auth/guards';
+import { smartOpening } from './core/auth/smart-opening.guard';
 
 export const routes: Routes = [
   {
@@ -104,7 +105,7 @@ export const routes: Routes = [
     path: '',
     pathMatch: 'full',
     title: 'Trips · Travlog',
-    canActivate: [requireProfile],
+    canActivate: [requireProfile, smartOpening],
     loadComponent: () => import('./pages/trips/trips').then((m) => m.TripsPage),
   },
   {
