@@ -11,11 +11,12 @@ import {
 import { TripMap } from '../../components/trip-map/trip-map';
 import { apiErrorMessage } from '../../core/api-error';
 import { flagEmoji } from '../../core/countries';
-import { describeDates } from '../../core/dates';
+import { describeDates, tripTiming } from '../../core/dates';
 import { CountriesGeoService } from '../../core/globe/countries-geo.service';
 import { placesOnMap, type TripPlaces } from '../../core/globe/country-places';
 import { ItineraryService } from '../../core/itinerary.service';
 import { PinsService } from '../../core/pins.service';
+import { ToastService } from '../../core/toast.service';
 import { TripsService } from '../../core/trips.service';
 
 interface TripRow {
@@ -38,12 +39,14 @@ export class CountryPage implements OnInit {
   private readonly itinerary = inject(ItineraryService);
   private readonly pinsService = inject(PinsService);
   private readonly geo = inject(CountriesGeoService);
+  private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
 
   protected readonly describeDates = describeDates;
 
   protected readonly rows = signal<TripRow[] | null>(null);
   protected readonly error = signal<string | null>(null);
+  protected readonly busy = signal(false);
   private readonly places = signal<TripPlaces[]>([]);
   private readonly outline = signal<LatLng[] | null>(null);
 
@@ -56,6 +59,11 @@ export class CountryPage implements OnInit {
   );
   protected readonly name = computed(() => (this.valid() ? countryName(this.country()) : ''));
 
+  /** Been here already: a trip that's over, happening now, or has no dates (same rule as the globe). */
+  protected readonly hasVisited = computed(
+    () => this.rows()?.some((row) => tripTiming(row.trip) !== 'upcoming') ?? false,
+  );
+
   protected readonly onMap = computed(() => placesOnMap(this.places()));
 
   /** Frame every place; with none, frame the country's outline. */
@@ -65,9 +73,13 @@ export class CountryPage implements OnInit {
     return this.outline();
   });
 
-  async ngOnInit(): Promise<void> {
+  ngOnInit(): void {
     if (!this.valid()) return;
     void this.loadOutline();
+    void this.load();
+  }
+
+  private async load(): Promise<void> {
     try {
       const mine = (await this.trips.list()).filter((t) => t.destination === this.country());
       const places = await Promise.all(
@@ -83,6 +95,7 @@ export class CountryPage implements OnInit {
       this.rows.set(
         mine.map((trip, i) => ({ trip, places: places[i]!.stops.length + places[i]!.pins.length })),
       );
+      this.error.set(null);
     } catch (err) {
       this.error.set(apiErrorMessage(err));
     }
@@ -100,6 +113,33 @@ export class CountryPage implements OnInit {
       ]);
     } catch {
       // the map just stays on the world view
+    }
+  }
+
+  /** "I've been here": a trip with only a country. Dates and places can come later. */
+  protected async markVisited(): Promise<void> {
+    if (this.busy()) return;
+    this.busy.set(true);
+    try {
+      const trip = await this.trips.create({ destination: this.country() });
+      await this.load();
+      this.toast.show('Added to your globe', 6000, {
+        label: 'Undo',
+        run: () => void this.undoVisited(trip.id),
+      });
+    } catch (err) {
+      this.toast.show(apiErrorMessage(err));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  private async undoVisited(tripId: string): Promise<void> {
+    try {
+      await this.trips.remove(tripId);
+      await this.load();
+    } catch (err) {
+      this.toast.show(apiErrorMessage(err));
     }
   }
 

@@ -21,7 +21,6 @@
     } @else if (rows(); as list) {
       @if (list.length === 0) {
         <p class="muted">No trips to {{ name() }} yet.</p>
-        <a class="button-primary as-link" routerLink="/trips/new">New trip</a>
       } @else {
         <p class="muted">
           {{ list.length }} {{ list.length === 1 ? 'trip' : 'trips' }} · {{ onMap().items.length }}
@@ -36,12 +35,29 @@
                   {{ describeDates(row.trip) }} · {{ row.places }}
                   {{ row.places === 1 ? 'place' : 'places' }}
                 </span>
+                @if (!row.trip.startDate && row.trip.myRole === 'owner') {
+                  <span class="add-details">Add dates & places ›</span>
+                }
               </span>
               <span class="chevron">›</span>
             </a>
           }
         </div>
       }
+
+      <div class="actions">
+        @if (!hasVisited()) {
+          <button
+            class="button-primary been-here"
+            type="button"
+            (click)="markVisited()"
+            [disabled]="busy()"
+          >
+            {{ busy() ? 'Adding…' : '✓ I’ve been here' }}
+          </button>
+        }
+        <a class="plan" routerLink="/trips/new">Plan a trip here ›</a>
+      </div>
     } @else {
       <p class="state-small">Loading…</p>
     }

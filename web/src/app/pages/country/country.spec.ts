@@ -10,6 +10,7 @@ import { PinsService } from '../../core/pins.service';
 import { TripsService } from '../../core/trips.service';
 import { makeStop } from '../../../testing/fixtures';
 import { CountryPage } from './country';
+import { ToastService } from '../../core/toast.service';
 
 @Component({ selector: 'tl-trip-map', template: '' })
 class FakeTripMap {
@@ -44,6 +45,22 @@ const cafe: Pin = {
 };
 
 async function open(url: string) {
+  const all: TripSummary[] = [summary('vietnam', 'VN'), summary('japan', 'JP')];
+  const trips = {
+    list: vi.fn(async () => [...all]),
+    create: vi.fn(async (body: { destination: string }) => {
+      const created = { ...summary('new-trip', body.destination), startDate: null, endDate: null };
+      all.push(created);
+      return { ...created, members: [], createdAt: '', updatedAt: '' };
+    }),
+    remove: vi.fn(async (id: string) => {
+      all.splice(
+        all.findIndex((t) => t.id === id),
+        1,
+      );
+    }),
+  };
+
   const itinerary = {
     list: vi.fn(async (tripId: string) =>
       tripId === 'vietnam' ? [makeStop({ id: 'lake', name: 'Hoan Kiem Lake', tripId })] : [],
@@ -55,10 +72,7 @@ async function open(url: string) {
         [{ path: 'countries/:code', component: CountryPage }],
         withComponentInputBinding(),
       ),
-      {
-        provide: TripsService,
-        useValue: { list: async () => [summary('vietnam', 'VN'), summary('japan', 'JP')] },
-      },
+      { provide: TripsService, useValue: trips },
       { provide: ItineraryService, useValue: itinerary },
       {
         provide: PinsService,
@@ -79,7 +93,7 @@ async function open(url: string) {
       harness.detectChanges();
       check(el());
     });
-  return { harness, itinerary, el, until };
+  return { harness, itinerary, trips, el, until };
 }
 
 describe('CountryPage', () => {
@@ -123,5 +137,31 @@ describe('CountryPage', () => {
   it('invites a first trip to a country you haven’t been to', async () => {
     const { until } = await open('/countries/FR');
     await until((page) => expect(page.textContent).toContain('No trips to France yet'));
+  });
+});
+
+describe('CountryPage · I’ve been here', () => {
+  it('adds the country with one tap, and Undo takes it away again', async () => {
+    const { trips, el, until } = await open('/countries/FR');
+    await until((page) => expect(page.querySelector('.been-here')).not.toBeNull());
+
+    el().querySelector<HTMLButtonElement>('.been-here')!.click();
+    await until((page) => expect(page.querySelector('.been-here')).toBeNull()); // visited now
+    expect(trips.create).toHaveBeenCalledWith({ destination: 'FR' });
+    expect(el().textContent).toContain('1 trip');
+
+    const toast = TestBed.inject(ToastService);
+    expect(toast.current()?.text).toBe('Added to your globe');
+    toast.act(); // Undo
+    await until((page) => expect(page.querySelector('.been-here')).not.toBeNull());
+    expect(trips.remove).toHaveBeenCalledWith('new-trip');
+  });
+
+  it('doesn’t offer it for a country you’ve already been to', async () => {
+    const { until } = await open('/countries/VN');
+    await until((page) => {
+      expect(page.textContent).toContain('1 trip');
+      expect(page.querySelector('.been-here')).toBeNull();
+    });
   });
 });
