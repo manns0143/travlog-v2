@@ -12,10 +12,12 @@ import { filter, map } from 'rxjs';
 import { ToastHost } from './components/toast/toast';
 import { AppUpdateService } from './core/pwa/app-update.service';
 import { InstallService } from './core/pwa/install.service';
+import { PlaneSpinner } from './components/plane-spinner/plane-spinner';
+import { environment } from '../environments/environment';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, ToastHost],
+  imports: [RouterOutlet, ToastHost, PlaneSpinner],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
@@ -38,6 +40,8 @@ export class App {
   );
 
   constructor() {
+    // Render's free server sleeps: start waking it now, while sign-in is still being restored
+    void fetch(`${environment.apiUrl}/health`).catch(() => {});
     // Start listening for the install prompt early: Chrome fires it once, soon after load
     inject(InstallService);
     inject(AppUpdateService).start();
