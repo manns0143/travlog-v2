@@ -126,5 +126,11 @@ export const routes: Routes = [
     canActivate: [requireProfile],
     loadComponent: () => import('./pages/country/country').then((m) => m.CountryPage),
   },
+  {
+    path: 'trips/:id/export',
+    title: 'Share or print · Travlog',
+    canActivate: [requireProfile],
+    loadComponent: () => import('./pages/trip-export/trip-export').then((m) => m.TripExportPage),
+  },
   { path: '**', redirectTo: '' },
 ];

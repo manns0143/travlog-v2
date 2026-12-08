@@ -1,0 +1,76 @@
+<main class="screen">
+  <nav class="topbar no-print"><a class="back" [routerLink]="['/trips', id()]">‹ Trip</a></nav>
+
+  @if (error()) {
+    <p class="state">{{ error() }}</p>
+  } @else if (data(); as d) {
+    <div class="actions no-print">
+      <button class="button-primary share" type="button" (click)="shareText()">
+        {{ canShare ? 'Share as text' : 'Copy as text' }}
+      </button>
+      <button class="print" type="button" (click)="print()">Print or save as PDF</button>
+    </div>
+
+    <article class="doc">
+      <h1 class="doc-title">{{ d.title }}</h1>
+      <p class="doc-sub">{{ d.subtitle }}</p>
+
+      @for (day of d.days; track day.title) {
+        <section class="day">
+          <h2>{{ day.title }}</h2>
+          <ol class="lines">
+            @for (line of day.lines; track $index) {
+              <li>
+                <span class="marker" [class.hotel]="line.marker === '🛏'">{{ line.marker }}</span>
+                <span class="body">
+                  <span class="name">
+                    @if (line.time) {
+                      <span class="time">{{ line.time }}</span>
+                    }
+                    {{ line.name }}
+                  </span>
+                  @if (line.meta) {
+                    <span class="meta">{{ line.meta }}</span>
+                  }
+                </span>
+              </li>
+            }
+          </ol>
+        </section>
+      } @empty {
+        <p class="empty">Nothing planned yet.</p>
+      }
+
+      @if (d.ideas.length > 0) {
+        <section class="day">
+          <h2>Ideas</h2>
+          <ul class="plain">
+            @for (idea of d.ideas; track $index) {
+              <li>{{ idea }}</li>
+            }
+          </ul>
+        </section>
+      }
+
+      @if (d.pins.length > 0) {
+        <section class="day">
+          <h2>Pins</h2>
+          <ul class="plain">
+            @for (pin of d.pins; track $index) {
+              <li>
+                <b>{{ pin.label }}:</b> {{ pin.name }}
+                @if (pin.note) {
+                  <span class="meta"> · {{ pin.note }}</span>
+                }
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
+      <p class="footer">Planned with Travlog</p>
+    </article>
+  } @else {
+    <p class="state">Loading…</p>
+  }
+</main>

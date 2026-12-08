@@ -1,0 +1,126 @@
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 8px 0 20px;
+}
+
+.print {
+  height: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--tl-fill);
+  color: var(--tl-accent);
+  font: inherit;
+  font-size: 17px;
+  cursor: pointer;
+}
+
+.doc {
+  padding: 20px 18px;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.doc-title {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 700;
+}
+
+.doc-sub {
+  margin: 4px 0 0;
+  color: var(--tl-muted);
+}
+
+.day {
+  margin-top: 20px;
+  break-inside: avoid;
+  page-break-inside: avoid;
+
+  h2 {
+    margin: 0 0 6px;
+    font-size: 17px;
+    font-weight: 600;
+  }
+}
+
+.lines,
+.plain {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lines li {
+  display: flex;
+  gap: 10px;
+  padding: 5px 0;
+}
+
+.marker {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 11px;
+  background: var(--tl-accent);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 22px;
+  text-align: center;
+
+  &.hotel {
+    background: #af52de;
+  }
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.time {
+  margin-right: 4px;
+  color: var(--tl-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.meta {
+  color: var(--tl-muted);
+  font-size: 14px;
+}
+
+.plain li {
+  padding: 3px 0;
+}
+
+.empty {
+  margin-top: 16px;
+  color: var(--tl-muted);
+}
+
+.footer {
+  margin: 24px 0 0;
+  color: var(--tl-muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+// Only the trip on paper: no buttons, no back link, no card shadow, black text
+@media print {
+  .no-print {
+    display: none !important;
+  }
+
+  .doc {
+    padding: 0;
+    border-radius: 0;
+  }
+
+  .marker {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

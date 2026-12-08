@@ -191,6 +191,9 @@
         <a class="add-stop" [routerLink]="['/trips', trip.id, 'pins', 'new']">＋ Add a pin</a>
       }
 
+      <a class="compare-link" [routerLink]="['/trips', trip.id, 'export']"
+        >Share or print this trip ›</a
+      >
       <p class="section-label">People · {{ trip.members.length }}</p>
       <p class="section-label">Notes</p>
       <div class="group">

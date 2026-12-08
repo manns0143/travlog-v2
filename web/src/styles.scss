@@ -403,3 +403,10 @@ a.row {
     opacity: 0;
   }
 }
+
+/* Printing a trip: never print a toast that happens to be showing */
+@media print {
+  tl-toast {
+    display: none !important;
+  }
+}
