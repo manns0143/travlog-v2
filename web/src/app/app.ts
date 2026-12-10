@@ -15,6 +15,7 @@ import { InstallService } from './core/pwa/install.service';
 import { PlaneSpinner } from './components/plane-spinner/plane-spinner';
 import { environment } from '../environments/environment';
 import { OfflineBanner } from './components/offline-banner/offline-banner';
+import { OutboxService } from './core/offline/outbox.service';
 
 @Component({
   selector: 'app-root',
@@ -46,5 +47,6 @@ export class App {
     // Start listening for the install prompt early: Chrome fires it once, soon after load
     inject(InstallService);
     inject(AppUpdateService).start();
+    inject(OutboxService).start();
   }
 }

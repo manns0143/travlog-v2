@@ -16,7 +16,7 @@ const WARM_WITHIN_DAYS = 14;
 const WARM_MAX_TRIPS = 3;
 const WARM_DELAY_MS = 3_000;
 
-function apiPath(url: string): string | null {
+export function apiPath(url: string): string | null {
   if (!url.startsWith(environment.apiUrl)) return null;
   return url.slice(environment.apiUrl.length).split('?')[0] ?? '';
 }

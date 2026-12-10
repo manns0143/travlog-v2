@@ -1,11 +1,12 @@
 import { Component, OnDestroy, computed, inject, signal } from '@angular/core';
 import { OfflineService, timeAgo } from '../../core/offline/offline.service';
+import { OutboxService } from '../../core/offline/outbox.service';
 
-/** "Offline · saved 2 h ago" at the top while anything shown is a saved copy. */
+/** "Offline · saved 2 h ago · 3 changes waiting" at the top. */
 @Component({
   selector: 'tl-offline-banner',
   template: `
-    @if (offline.showing()) {
+    @if (visible()) {
       <div class="pill" role="status">
         <span class="dot" aria-hidden="true"></span>
         {{ text() }}
@@ -49,13 +50,21 @@ import { OfflineService, timeAgo } from '../../core/offline/offline.service';
 })
 export class OfflineBanner implements OnDestroy {
   protected readonly offline = inject(OfflineService);
+  private readonly outbox = inject(OutboxService);
   private readonly now = signal(Date.now());
   private readonly timer = setInterval(() => this.now.set(Date.now()), 60_000);
 
+  protected readonly visible = computed(() => this.offline.showing() || this.outbox.count() > 0);
+
   protected readonly text = computed(() => {
     const at = this.offline.savedAt();
-    const when = at ? ` · saved ${timeAgo(at, this.now())}` : '';
-    return this.offline.online() ? `Can’t reach Travlog${when}` : `Offline${when}`;
+    const waiting = this.outbox.count();
+    const parts = [
+      !this.offline.online() ? 'Offline' : at ? 'Can’t reach Travlog' : 'Sending changes',
+    ];
+    if (at) parts.push(`saved ${timeAgo(at, this.now())}`);
+    if (waiting) parts.push(`${waiting} change${waiting === 1 ? '' : 's'} waiting`);
+    return parts.join(' · ');
   });
 
   ngOnDestroy(): void {
