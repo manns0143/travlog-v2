@@ -12,6 +12,7 @@ export function fakeGoogle(overrides: Partial<GoogleApi> = {}): GoogleApi {
     computeRoute: vi.fn(notUsed),
     placeInfo: vi.fn(notUsed),
     photoUrl: vi.fn(notUsed),
+    textSearch: vi.fn(notUsed),
     ...overrides,
   };
 }

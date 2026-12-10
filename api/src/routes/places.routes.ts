@@ -1,5 +1,5 @@
 import express, { type Router } from 'express';
-import type { PhotoUrlResponse } from '@travlog/shared';
+import { countryName, type CountryCode, type PhotoUrlResponse } from '@travlog/shared';
 import type { TokenVerifier } from '../auth/identity.ts';
 import { HttpError } from '../errors.ts';
 import type { GoogleApi } from '../google/google-api.ts';
@@ -15,6 +15,7 @@ import {
   PLACE_ID,
   SESSION_TOKEN,
   autocompleteSchema,
+  textSearchSchema,
 } from '../validation/places.schema.ts';
 
 export function placesRouter(verifyToken: TokenVerifier, google: GoogleApi | undefined): Router {
@@ -37,6 +38,23 @@ export function placesRouter(verifyToken: TokenVerifier, google: GoogleApi | und
       }),
     );
     res.json(suggestions);
+  });
+
+  // Google's full search (up to 20). Tapped by the user, never automatic: it's a pricier call.
+  router.post('/search', async (req, res) => {
+    const body = parseBody(textSearchSchema, req.body);
+    await consume(userId(req), 'textSearch');
+
+    // Full search has no strict country filter, so name the country in the search itself
+    const country = body.country as CountryCode | undefined;
+    const hits = await viaGoogle(req, () =>
+      google!.textSearch({
+        query: country ? `${body.query}, ${countryName(country)}` : body.query,
+        regionCode: country,
+        near: body.near,
+      }),
+    );
+    res.json(hits);
   });
 
   // Must come BEFORE '/:placeId', or Express would read "photo" as a place id

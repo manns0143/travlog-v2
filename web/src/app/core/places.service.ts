@@ -7,6 +7,8 @@ import type {
   PlaceInfo,
   PlaceLocation,
   PlaceSuggestion,
+  PlaceSearchHit,
+  PlaceSearchRequest,
 } from '@travlog/shared';
 import { environment } from '../../environments/environment';
 
@@ -19,6 +21,11 @@ export class PlacesService {
     return firstValueFrom(
       this.http.post<PlaceSuggestion[]>(`${this.api}/places/autocomplete`, body),
     );
+  }
+
+  /** Google's full search: up to 20 places with positions. Counts against the "more results" allowance. */
+  search(body: PlaceSearchRequest): Promise<PlaceSearchHit[]> {
+    return firstValueFrom(this.http.post<PlaceSearchHit[]>(`${this.api}/places/search`, body));
   }
 
   /** Exact position of a picked suggestion. Passing the session ends that search session. */

@@ -172,3 +172,43 @@ describe('createGoogleApi', () => {
     );
   });
 });
+
+describe('createGoogleApi · full search', () => {
+  it('asks for up to 20 places with Pro fields only, and simplifies the reply', async () => {
+    const fetchFn = fakeFetch(200, {
+      places: [
+        {
+          id: 'ChIJ_banh_mi_25',
+          displayName: { text: 'Banh Mi 25' },
+          formattedAddress: '25 Hang Ca, Hanoi',
+          location: { latitude: 21.03, longitude: 105.85 },
+          types: ['restaurant'],
+        },
+        { id: 'ChIJ_no_location' }, // ignored: no position
+      ],
+    });
+    const google = createGoogleApi('server-key', asFetch(fetchFn));
+
+    const hits = await google.textSearch({
+      query: 'banh mi, Vietnam',
+      regionCode: 'VN',
+      near: { lat: 21, lng: 105.8 },
+    });
+
+    expect(hits).toEqual([
+      {
+        placeId: 'ChIJ_banh_mi_25',
+        name: 'Banh Mi 25',
+        address: '25 Hang Ca, Hanoi',
+        location: { lat: 21.03, lng: 105.85 },
+        types: ['restaurant'],
+      },
+    ]);
+    const { url, headers, body } = sent(fetchFn);
+    expect(url).toBe('https://places.googleapis.com/v1/places:searchText');
+    expect(headers['X-Goog-FieldMask']).toBe(
+      'places.id,places.displayName,places.formattedAddress,places.location,places.types',
+    );
+    expect(body).toMatchObject({ textQuery: 'banh mi, Vietnam', pageSize: 20, regionCode: 'VN' });
+  });
+});

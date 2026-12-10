@@ -27,3 +27,9 @@ export const routeSchema = z.strictObject({
   to: latLng,
   mode: z.enum(ROUTE_MODES),
 });
+
+export const textSearchSchema = z.strictObject({
+  query: z.string().trim().min(2).max(100),
+  country: autocompleteSchema.shape.country,
+  near: latLng.optional(),
+});

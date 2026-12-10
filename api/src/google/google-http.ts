@@ -1,5 +1,5 @@
-import type { LatLng, PlaceInfo, RouteMode } from '@travlog/shared';
-import type { AutocompleteInput, GoogleApi, RouteInput } from './google-api.ts';
+import type { LatLng, PlaceInfo, PlaceSearchHit, RouteMode } from '@travlog/shared';
+import type { AutocompleteInput, GoogleApi, RouteInput, TextSearchInput } from './google-api.ts';
 
 const PLACES = 'https://places.googleapis.com/v1';
 const ROUTES = 'https://routes.googleapis.com/directions/v2:computeRoutes';
@@ -66,6 +66,16 @@ interface PlaceInfoResponse {
 
 interface PhotoResponse {
   photoUri?: string;
+}
+
+interface TextSearchResponse {
+  places?: {
+    id?: string;
+    displayName?: { text?: string };
+    formattedAddress?: string;
+    location?: { latitude: number; longitude: number };
+    types?: string[];
+  }[];
 }
 
 /* ---------- Helpers ---------- */
@@ -233,6 +243,41 @@ export function createGoogleApi(serverKey: string, fetchFn: typeof fetch = fetch
       );
       if (!data.photoUri) throw new GoogleError(502, 'Google returned no photo link');
       return data.photoUri;
+    },
+
+    async textSearch({ query, regionCode, near }: TextSearchInput): Promise<PlaceSearchHit[]> {
+      const data = await call<TextSearchResponse>(`${PLACES}/places:searchText`, {
+        method: 'POST',
+        // Pro fields only (no rating, hours or phone), so it's billed as Text Search Pro
+        fieldMask:
+          'places.id,places.displayName,places.formattedAddress,places.location,places.types',
+        body: {
+          textQuery: query,
+          pageSize: 20,
+          languageCode: 'en',
+          ...(regionCode ? { regionCode } : {}),
+          ...(near
+            ? {
+                locationBias: {
+                  circle: { center: { latitude: near.lat, longitude: near.lng }, radius: 50_000 },
+                },
+              }
+            : {}),
+        },
+      });
+
+      return (data.places ?? []).flatMap((p) => {
+        if (!p.id || !p.location) return [];
+        return [
+          {
+            placeId: p.id,
+            name: p.displayName?.text ?? '',
+            address: p.formattedAddress ?? '',
+            location: { lat: p.location.latitude, lng: p.location.longitude },
+            types: p.types ?? [],
+          },
+        ];
+      });
     },
   };
 }

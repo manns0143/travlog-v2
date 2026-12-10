@@ -2,6 +2,7 @@ import type {
   LatLng,
   PlaceInfo,
   PlaceLocation,
+  PlaceSearchHit,
   PlaceSuggestion,
   RouteMode,
   RouteResult,
@@ -10,6 +11,12 @@ import type {
 export interface AutocompleteInput {
   input: string;
   sessionToken: string;
+  regionCode?: string;
+  near?: LatLng;
+}
+
+export interface TextSearchInput {
+  query: string;
   regionCode?: string;
   near?: LatLng;
 }
@@ -31,4 +38,6 @@ export interface GoogleApi {
   placeInfo(placeId: string): Promise<PlaceInfo>;
   /** A short-lived image link (contains no API key). */
   photoUrl(photoName: string, maxWidthPx: number): Promise<string>;
+  /** Google's full search: up to 20 places, each with its position. */
+  textSearch(input: TextSearchInput): Promise<PlaceSearchHit[]>;
 }

@@ -1,6 +1,6 @@
 import { Component, OnDestroy, OnInit, computed, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import type { LatLng, Pin, PlaceSuggestion, Stop, Trip } from '@travlog/shared';
+import type { LatLng, Pin, PlaceSearchHit, PlaceSuggestion, Stop, Trip } from '@travlog/shared';
 import type { PlacePick } from '../../components/place-search/place-search';
 import { apiErrorMessage } from '../../core/api-error';
 import { targetValue } from '../../core/dom';
@@ -21,7 +21,9 @@ const newSession = () => crypto.randomUUID();
 
 /**
  * Search one trip. Stops and pins are searched locally (instant, free).
- * Editors also get Google places after 3+ letters; tapping one opens Add a pin with it picked.
+ * Editors also get Google places after 3+ letters (quick search, up to 5),
+ * and can tap "More results" for Google's full search (up to 20).
+ * Tapping a Google place opens Add a pin with it picked.
  */
 @Component({
   selector: 'tl-trip-search',
@@ -57,7 +59,7 @@ export class TripSearchPage implements OnInit, OnDestroy {
     return role === 'owner' || role === 'editor';
   });
 
-  // ---- Google ----
+  // ---- Google quick search (automatic) ----
   private readonly google = signal<PlaceSuggestion[]>([]);
   protected readonly googleBusy = signal(false);
   protected readonly googleError = signal<string | null>(null);
@@ -66,6 +68,12 @@ export class TripSearchPage implements OnInit, OnDestroy {
   /** Typing + the final pick = one Google session */
   private session = newSession();
   private debounce: ReturnType<typeof setTimeout> | undefined;
+
+  // ---- Google full search (on tap) ----
+  /** null = not asked yet for this text */
+  private readonly moreRaw = signal<PlaceSearchHit[] | null>(null);
+  protected readonly moreBusy = signal(false);
+  protected readonly moreError = signal<string | null>(null);
 
   protected readonly showGoogle = computed(
     () => this.canEdit() && this.typed().length >= GOOGLE_MIN,
@@ -80,6 +88,17 @@ export class TripSearchPage implements OnInit, OnDestroy {
   );
   protected readonly googleHits = computed(() =>
     this.google().filter((g) => !this.savedPlaceIds().has(g.placeId)),
+  );
+  protected readonly moreAsked = computed(() => this.moreRaw() !== null);
+  /** Full-search places not already saved and not already in the quick results. */
+  protected readonly moreHits = computed(() => {
+    const shown = new Set(this.googleHits().map((g) => g.placeId));
+    return (this.moreRaw() ?? []).filter(
+      (h) => !this.savedPlaceIds().has(h.placeId) && !shown.has(h.placeId),
+    );
+  });
+  protected readonly anyGoogle = computed(
+    () => this.googleHits().length > 0 || this.moreHits().length > 0,
   );
 
   /** Prefer Google places near the trip's stops. */
@@ -115,6 +134,10 @@ export class TripSearchPage implements OnInit, OnDestroy {
     const text = targetValue(event);
     this.query.set(text);
     this.googleError.set(null);
+    // New text: the full-search results were for the old text
+    this.moreRaw.set(null);
+    this.moreBusy.set(false);
+    this.moreError.set(null);
     clearTimeout(this.debounce);
     const typed = text.trim();
     if (!this.canEdit() || typed.length < GOOGLE_MIN) {
@@ -145,7 +168,28 @@ export class TripSearchPage implements OnInit, OnDestroy {
     }
   }
 
-  /** Get the exact place (ends the Google session), then open Add a pin with it picked. */
+  /** Google's full search for the current text (up to 20). */
+  protected async loadMore(): Promise<void> {
+    const trip = this.trip();
+    const text = this.typed();
+    if (!trip || this.moreBusy() || text.length < GOOGLE_MIN) return;
+    this.moreBusy.set(true);
+    this.moreError.set(null);
+    try {
+      const hits = await this.places.search({
+        query: text,
+        country: trip.destination,
+        near: this.near(),
+      });
+      if (text === this.typed()) this.moreRaw.set(hits);
+    } catch (err) {
+      if (text === this.typed()) this.moreError.set(apiErrorMessage(err));
+    } finally {
+      if (text === this.typed()) this.moreBusy.set(false);
+    }
+  }
+
+  /** Quick-search place: get the exact place (ends the Google session), then open Add a pin. */
   protected async pinIt(suggestion: PlaceSuggestion): Promise<void> {
     if (this.opening()) return;
     this.opening.set(suggestion.placeId);
@@ -153,13 +197,40 @@ export class TripSearchPage implements OnInit, OnDestroy {
     try {
       const place = await this.places.details(suggestion.placeId, this.session);
       this.session = newSession();
-      const pick: PlacePick = { suggestion, place };
-      await this.router.navigate(['/trips', this.id(), 'pins', 'new'], { state: { pick } });
+      await this.openAddPin({ suggestion, place });
     } catch (err) {
       this.googleError.set(apiErrorMessage(err));
     } finally {
       this.opening.set(null);
     }
+  }
+
+  /** Full-search place: it already has its position, so no second Google call. */
+  protected async pinHit(hit: PlaceSearchHit): Promise<void> {
+    if (this.opening()) return;
+    this.opening.set(hit.placeId);
+    try {
+      await this.openAddPin({
+        suggestion: {
+          placeId: hit.placeId,
+          name: hit.name,
+          secondary: hit.address,
+          types: hit.types,
+        },
+        place: {
+          placeId: hit.placeId,
+          address: hit.address,
+          location: hit.location,
+          types: hit.types,
+        },
+      });
+    } finally {
+      this.opening.set(null);
+    }
+  }
+
+  private async openAddPin(pick: PlacePick): Promise<void> {
+    await this.router.navigate(['/trips', this.id(), 'pins', 'new'], { state: { pick } });
   }
 
   protected memberName(userId: string): string {

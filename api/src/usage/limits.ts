@@ -7,6 +7,7 @@ export const USAGE_KINDS = [
   'routeBike',
   'placeInfo',
   'photo',
+  'textSearch',
 ] as const;
 
 export type UsageKind = (typeof USAGE_KINDS)[number];
@@ -28,6 +29,8 @@ export const LIMITS: Record<UsageKind, Limit> = {
   routeBike: { perUserPerDay: 40, globalPerMonth: 900 },
   placeInfo: { perUserPerDay: 25, globalPerMonth: 900 },
   photo: { perUserPerDay: 60, globalPerMonth: 900 },
+  // Google's full search is a Pro call: 5,000 free a month
+  textSearch: { perUserPerDay: 50, globalPerMonth: 4_500 },
 };
 
 /** For messages: "You've used today's ___ allowance". */
@@ -40,4 +43,5 @@ export const USAGE_LABELS: Record<UsageKind, string> = {
   routeBike: 'motorbike route',
   placeInfo: 'reviews and hours',
   photo: 'photo',
+  textSearch: 'more results',
 };

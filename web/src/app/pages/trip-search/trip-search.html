@@ -82,6 +82,8 @@
 
     @if (showGoogle()) {
       <p class="section-label">From Google</p>
+
+      <!-- Quick search: automatic, up to 5 -->
       @if (googleError()) {
         <p class="footnote danger" role="alert">{{ googleError() }}</p>
       } @else if (googleHits().length > 0) {
@@ -99,11 +101,48 @@
             </li>
           }
         </ul>
-        <p class="footnote">Tap a place to pin it · Powered by Google</p>
       } @else if (googleBusy()) {
         <p class="footnote">Searching Google…</p>
-      } @else {
-        <p class="footnote">Google has nothing new for “{{ typed() }}”.</p>
+      } @else if (!moreAsked()) {
+        <p class="footnote">Google’s quick search has nothing new for “{{ typed() }}”.</p>
+      }
+
+      <!-- Full search: on tap, up to 20 -->
+      @if (moreAsked()) {
+        @if (moreHits().length > 0) {
+          <p class="section-label">More from Google · {{ moreHits().length }}</p>
+          <ul class="group list more-list">
+            @for (h of moreHits(); track h.placeId) {
+              <li>
+                <button
+                  class="hit"
+                  type="button"
+                  [disabled]="opening() !== null"
+                  (click)="pinHit(h)"
+                >
+                  <span class="g-plus" aria-hidden="true">＋</span>
+                  <span class="txt">
+                    <span class="name">{{ h.name }}</span>
+                    <span class="meta">{{ h.address }}</span>
+                  </span>
+                  <span class="chevron">{{ opening() === h.placeId ? '…' : '›' }}</span>
+                </button>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="footnote">No more new places for “{{ typed() }}”.</p>
+        }
+      } @else if (moreError()) {
+        <p class="footnote danger" role="alert">{{ moreError() }}</p>
+      } @else if (!googleBusy() && !googleError()) {
+        <button class="more-button" type="button" [disabled]="moreBusy()" (click)="loadMore()">
+          {{ moreBusy() ? 'Searching Google…' : 'More results from Google ›' }}
+        </button>
+      }
+
+      @if (anyGoogle()) {
+        <p class="footnote">Tap a place to pin it · Powered by Google</p>
       }
     }
   }

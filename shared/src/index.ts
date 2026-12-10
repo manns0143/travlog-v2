@@ -704,3 +704,23 @@ export interface UpdateNoteItemRequest {
   text?: string;
   done?: boolean;
 }
+
+/* ---------- Google full search (more results) ---------- */
+
+/** POST /places/search */
+export interface PlaceSearchRequest {
+  query: string;
+  /** The trip's country: added to the search and used as the region. */
+  country?: CountryCode;
+  /** Prefer places near here. */
+  near?: LatLng;
+}
+
+/** One place from the full search, already with its position (no details call needed). */
+export interface PlaceSearchHit {
+  placeId: string;
+  name: string;
+  address: string;
+  location: LatLng;
+  types: string[];
+}

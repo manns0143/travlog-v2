@@ -2,7 +2,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import type { Pin } from '@travlog/shared';
+import type { Pin, PlaceSearchHit } from '@travlog/shared';
 import { ItineraryService } from '../../core/itinerary.service';
 import { MeService } from '../../core/me.service';
 import { PinsService } from '../../core/pins.service';
@@ -40,6 +40,14 @@ const stops = [
   makeStop({ id: 's2', name: 'Hoan Kiem Lake' }),
 ];
 
+const hit = (placeId: string, name: string): PlaceSearchHit => ({
+  placeId,
+  name,
+  address: `${name} street, Hanoi`,
+  location: { lat: 21.02, lng: 105.84 },
+  types: ['restaurant'],
+});
+
 async function open() {
   // Google only knows places starting with "banh"; one of them is already a pin.
   const autocomplete = vi.fn(async (body: { input: string; sessionToken: string }) =>
@@ -61,6 +69,12 @@ async function open() {
     address: 'Hang Ca, Hanoi',
     types: ['restaurant'],
   }));
+  // The full search repeats one quick result and one saved pin, plus one new place
+  const search = vi.fn(async (_body: { query: string }) => [
+    hit('g-new', 'Banh Mi 25'),
+    hit('g-saved', 'Cong Caphe'),
+    hit('g-extra', 'Banh Mi Huynh Hoa'),
+  ]);
 
   TestBed.configureTestingModule({
     providers: [
@@ -71,7 +85,7 @@ async function open() {
       { provide: TripsService, useValue: { get: async () => baseTrip } },
       { provide: ItineraryService, useValue: { list: async () => stops } },
       { provide: PinsService, useValue: { list: async () => pins } },
-      { provide: PlacesService, useValue: { autocomplete, details } },
+      { provide: PlacesService, useValue: { autocomplete, details, search } },
       { provide: MeService, useValue: { me: signal(baseMe) } },
     ],
   });
@@ -89,7 +103,7 @@ async function open() {
     box.dispatchEvent(new Event('input'));
   };
   await until((page) => expect(page.textContent).toContain('All pins'));
-  return { el, until, type, autocomplete, details };
+  return { el, until, type, autocomplete, details, search };
 }
 
 const names = (page: HTMLElement, list: string) =>
@@ -141,6 +155,41 @@ describe('TripSearchPage', () => {
           place: expect.objectContaining({ placeId: 'g-new' }),
         },
       },
+    });
+  });
+
+  it('asks the full search only on tap, shows only new places, and pins one without a details call', async () => {
+    const { el, until, type, details, search } = await open();
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+
+    type('banh');
+    await until((page) => expect(page.querySelector('.more-button')).not.toBeNull());
+    expect(search).not.toHaveBeenCalled(); // never automatic
+
+    el().querySelector<HTMLButtonElement>('.more-button')!.click();
+    // Already in the quick results or saved as a pin: not repeated
+    await until((page) => expect(names(page, '.more-list')).toEqual(['Banh Mi Huynh Hoa']));
+    expect(search.mock.calls[0][0]).toMatchObject({ query: 'banh', country: baseTrip.destination });
+
+    el().querySelector<HTMLButtonElement>('.more-list .hit')!.click();
+    await until(() => expect(navigate).toHaveBeenCalled());
+    expect(details).not.toHaveBeenCalled();
+    expect(navigate).toHaveBeenCalledWith(['/trips', 'trip-1', 'pins', 'new'], {
+      state: {
+        pick: {
+          suggestion: expect.objectContaining({ placeId: 'g-extra', name: 'Banh Mi Huynh Hoa' }),
+          place: expect.objectContaining({
+            placeId: 'g-extra',
+            location: { lat: 21.02, lng: 105.84 },
+          }),
+        },
+      },
+    });
+
+    type('banh m'); // new text: the old full results are cleared and the button is back
+    await until((page) => {
+      expect(page.querySelector('.more-list')).toBeNull();
+      expect(page.querySelector('.more-button')).not.toBeNull();
     });
   });
 });
