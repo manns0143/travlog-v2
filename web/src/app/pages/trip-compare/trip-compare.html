@@ -7,85 +7,162 @@
   @if (loadError()) {
     <p class="state">{{ loadError() }}</p>
   } @else if (trip()) {
-    <div class="pair">
-      <div class="group">
-        @for (which of ['from', 'to']; track which) {
-          @let selected = which === 'from' ? fromId() : toId();
-          <label class="row">
-            <span class="muted">{{ which === 'from' ? 'From' : 'To' }}</span>
-            <select
-              [attr.aria-label]="which === 'from' ? 'From' : 'To'"
-              (change)="choose($any(which), $event)"
-            >
-              <option value="" disabled [selected]="!selected">Choose a place</option>
-              @if (stopOptions().length > 0) {
-                <optgroup label="Stops">
-                  @for (o of stopOptions(); track o.id) {
-                    <option [value]="o.id" [selected]="o.id === selected">{{ o.label }}</option>
-                  }
-                </optgroup>
-              }
-              @if (pinOptions().length > 0) {
-                <optgroup label="Pins">
-                  @for (o of pinOptions(); track o.id) {
-                    <option [value]="o.id" [selected]="o.id === selected">{{ o.label }}</option>
-                  }
-                </optgroup>
-              }
-            </select>
-          </label>
-        }
-      </div>
-      <button class="swap" type="button" aria-label="Swap From and To" (click)="swap()">⇅</button>
-    </div>
+    @for (r of routes(); track r.id; let i = $index) {
+      @let status = cardStatus(r);
+      <section class="card">
+        <div class="card-head">
+          <span class="dot" [style.background]="color(i)"></span>
+          <span class="card-title">Route {{ i + 1 }}</span>
+          <button
+            class="icon-button"
+            type="button"
+            aria-label="Swap From and To"
+            (click)="swap(r.id)"
+          >
+            ⇅
+          </button>
+          <button
+            class="icon-button remove"
+            type="button"
+            aria-label="Remove route"
+            (click)="remove(r.id)"
+          >
+            ×
+          </button>
+        </div>
 
-    @if (samePlace()) {
-      <p class="footnote">Pick two different places.</p>
-    } @else if (fromPlace() && toPlace()) {
-      <p class="section-label">Getting there</p>
-      <div class="group">
-        @for (row of MODE_ROWS; track row.mode) {
-          @let state = results()[row.mode];
-          <div class="row mode">
-            <span class="mode-name">
-              {{ row.label }}
-              @if (fastest() === row.mode) {
-                <span class="fastest">Fastest</span>
-              }
-            </span>
-            <span class="mode-result">
-              @switch (state.kind) {
-                @case ('idle') {
-                  @if (!row.auto) {
-                    <button class="check-bike" type="button" (click)="run(row.mode)">Check</button>
-                  }
+        <div class="group">
+          @for (end of ENDS; track end) {
+            @let ep = end === 'from' ? r.from : r.to;
+            <label class="row">
+              <span class="muted end">{{ end === 'from' ? 'From' : 'To' }}</span>
+              <select
+                [attr.aria-label]="end === 'from' ? 'From' : 'To'"
+                (change)="choose(r.id, end, $event)"
+              >
+                <option value="" disabled [selected]="!ep">Choose a place</option>
+                <option value="me" [selected]="ep?.kind === 'me'">My Location</option>
+                @if (googleOf(ep); as g) {
+                  <option [value]="g.key" selected>{{ g.name }} · Google</option>
                 }
-                @case ('loading') {
-                  <span class="muted">…</span>
+                @if (stopOptions().length > 0) {
+                  <optgroup label="Stops">
+                    @for (o of stopOptions(); track o.key) {
+                      <option [value]="o.key" [selected]="keyOf(ep) === o.key">
+                        {{ o.label }}
+                      </option>
+                    }
+                  </optgroup>
                 }
-                @case ('none') {
-                  <span class="muted">No route</span>
+                @if (pinOptions().length > 0) {
+                  <optgroup label="Pins">
+                    @for (o of pinOptions(); track o.key) {
+                      <option [value]="o.key" [selected]="keyOf(ep) === o.key">
+                        {{ o.label }}
+                      </option>
+                    }
+                  </optgroup>
                 }
-                @case ('error') {
-                  <span class="danger small">{{ state.message }}</span>
-                }
-                @case ('ok') {
-                  <strong>{{ formatDuration(state.route.durationSeconds) }}</strong>
-                  <span class="muted">· {{ formatDistance(state.route.distanceMeters) }}</span>
-                  <a class="go" [href]="goUrl(row.mode)" target="_blank" rel="noopener">Go ›</a>
-                }
-              }
-            </span>
+                <option value="google">Search Google…</option>
+              </select>
+            </label>
+          }
+        </div>
+
+        @if (searching()?.id === r.id) {
+          <div class="google-search">
+            <p class="section-label">
+              {{ searching()?.end === 'from' ? 'From' : 'To' }} · search Google
+            </p>
+            <tl-place-search
+              [country]="trip()?.destination ?? null"
+              [countryName]="destinationName()"
+              [near]="near()"
+              (picked)="onGooglePicked($event)"
+            />
+            <button class="cancel-search" type="button" (click)="searching.set(null)">
+              Cancel
+            </button>
           </div>
         }
-      </div>
-      <p class="footnote">
-        Car times include live traffic. Motorbike has a small daily allowance, so it only runs when
-        you tap Check.
-      </p>
-    } @else {
-      <p class="footnote">Choose where you’re starting and where you’re going.</p>
+
+        @switch (status) {
+          @case ('incomplete') {
+            <p class="footnote">Choose where you’re starting and where you’re going.</p>
+          }
+          @case ('same') {
+            <p class="footnote">Pick two different places.</p>
+          }
+          @case ('locating') {
+            <p class="footnote" [class.danger]="!!myLocation.error()">
+              {{ myLocation.error() ?? 'Finding your location…' }}
+            </p>
+          }
+          @case ('ready') {
+            <div class="group modes">
+              @for (row of MODE_ROWS; track row.mode) {
+                @let state = stateOf(r.id, row.mode);
+                <div class="row mode">
+                  <span class="mode-name">
+                    {{ row.label }}
+                    @if (fastest(r.id) === row.mode) {
+                      <span class="fastest">Fastest</span>
+                    }
+                  </span>
+                  <span class="mode-result">
+                    @switch (state.kind) {
+                      @case ('idle') {
+                        @if (!row.auto) {
+                          <button class="check-bike" type="button" (click)="run(r.id, row.mode)">
+                            Check
+                          </button>
+                        }
+                      }
+                      @case ('loading') {
+                        <span class="muted">…</span>
+                      }
+                      @case ('far') {
+                        <span class="muted">Too far to walk</span>
+                      }
+                      @case ('none') {
+                        <span class="muted">No route</span>
+                      }
+                      @case ('error') {
+                        <span class="danger small">{{ state.message }}</span>
+                      }
+                      @case ('ok') {
+                        <strong>{{ formatDuration(state.route.durationSeconds) }}</strong>
+                        <span class="muted"
+                          >· {{ formatDistance(state.route.distanceMeters) }}</span
+                        >
+                        <a class="go" [href]="goUrl(r, row.mode)" target="_blank" rel="noopener"
+                          >Go ›</a
+                        >
+                      }
+                    }
+                  </span>
+                </div>
+              }
+            </div>
+          }
+        }
+      </section>
+    } @empty {
+      <p class="footnote">No routes yet.</p>
     }
+
+    <button
+      class="add-route"
+      type="button"
+      [disabled]="routes().length >= MAX_ROUTES"
+      (click)="addRoute()"
+    >
+      ＋ Add route
+    </button>
+    <p class="footnote">
+      Walk and car (with live traffic) load by themselves. Motorbike has a small daily allowance, so
+      tap Check. Your routes stay on this device for this trip.
+    </p>
   } @else {
     <p class="state">Loading…</p>
   }
