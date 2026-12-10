@@ -23,12 +23,13 @@ function byDay(a: Stop, b: Stop): number {
 }
 
 /**
- * Nothing typed: every pin, newest first (as v1).
+ * Nothing typed: every pin (newest first) and every stop (by day).
  * Otherwise: stops and pins where EVERY word appears in the name, address or note (pins: also the type).
  */
 export function searchTrip(stops: Stop[], pins: Pin[], query: string): TripSearchResult {
   const words = fold(query).split(/\s+/).filter(Boolean);
-  if (words.length === 0) return { stops: [], pins: [...pins].sort(newestFirst) };
+  if (words.length === 0)
+    return { stops: [...stops].sort(byDay), pins: [...pins].sort(newestFirst) };
 
   const matches = (...fields: (string | null)[]) => {
     const text = fold(fields.filter(Boolean).join(' '));

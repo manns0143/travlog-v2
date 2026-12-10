@@ -12,10 +12,10 @@
       type="search"
       autocomplete="off"
       enterkeyhint="search"
-      placeholder="Stops, pins, notes…"
+      [placeholder]="canEdit() ? 'Stops, pins, or any place…' : 'Stops, pins, notes…'"
       aria-label="Search this trip"
       [value]="query()"
-      (input)="query.set(targetValue($event))"
+      (input)="onType($event)"
     />
   </label>
 
@@ -27,33 +27,9 @@
     @let r = result();
     @let t = trip()!;
 
-    @if (r.stops.length > 0) {
-      <p class="section-label">Stops · {{ r.stops.length }}</p>
-      <ul class="group list">
-        @for (stop of r.stops; track stop.id) {
-          <li>
-            <a
-              class="hit"
-              [routerLink]="['/trips', t.id]"
-              [queryParams]="{ day: stop.date ?? 'ideas' }"
-            >
-              <span class="txt">
-                <span class="name">{{ stop.name }}</span>
-                <span class="meta">
-                  {{ stop.date ? dayTitle(stop.date) : 'Idea'
-                  }}{{ stopMeta(stop) ? ' · ' + stopMeta(stop) : '' }}
-                </span>
-              </span>
-              <span class="chevron">›</span>
-            </a>
-          </li>
-        }
-      </ul>
-    }
-
     @if (!typed() || r.pins.length > 0) {
       <p class="section-label">{{ typed() ? 'Pins' : 'All pins' }} · {{ r.pins.length }}</p>
-      <ul class="group list">
+      <ul class="group list pins-list">
         @for (pin of r.pins; track pin.id) {
           <li>
             <a class="hit" [routerLink]="['/trips', t.id, 'pins', pin.id]">
@@ -76,18 +52,59 @@
       </ul>
     }
 
+    @if (r.stops.length > 0) {
+      <p class="section-label">{{ typed() ? 'Stops' : 'All stops' }} · {{ r.stops.length }}</p>
+      <ul class="group list stops-list">
+        @for (stop of r.stops; track stop.id) {
+          <li>
+            <a
+              class="hit"
+              [routerLink]="['/trips', t.id]"
+              [queryParams]="{ day: stop.date ?? 'ideas' }"
+            >
+              <span class="txt">
+                <span class="name">{{ stop.name }}</span>
+                <span class="meta">
+                  {{ stop.date ? dayTitle(stop.date) : 'Idea'
+                  }}{{ stopMeta(stop) ? ' · ' + stopMeta(stop) : '' }}
+                </span>
+              </span>
+              <span class="chevron">›</span>
+            </a>
+          </li>
+        }
+      </ul>
+    }
+
     @if (typed() && r.stops.length === 0 && r.pins.length === 0) {
       <p class="state">Nothing on this trip matches “{{ typed() }}”.</p>
     }
 
-    @if (canEdit() && typed().length >= 2) {
-      <a
-        class="google"
-        [routerLink]="['/trips', t.id, 'pins', 'new']"
-        [queryParams]="{ q: typed() }"
-      >
-        Search Google for “{{ typed() }}” and pin it ›
-      </a>
+    @if (showGoogle()) {
+      <p class="section-label">From Google</p>
+      @if (googleError()) {
+        <p class="footnote danger" role="alert">{{ googleError() }}</p>
+      } @else if (googleHits().length > 0) {
+        <ul class="group list google-list">
+          @for (g of googleHits(); track g.placeId) {
+            <li>
+              <button class="hit" type="button" [disabled]="opening() !== null" (click)="pinIt(g)">
+                <span class="g-plus" aria-hidden="true">＋</span>
+                <span class="txt">
+                  <span class="name">{{ g.name }}</span>
+                  <span class="meta">{{ g.secondary }}</span>
+                </span>
+                <span class="chevron">{{ opening() === g.placeId ? '…' : '›' }}</span>
+              </button>
+            </li>
+          }
+        </ul>
+        <p class="footnote">Tap a place to pin it · Powered by Google</p>
+      } @else if (googleBusy()) {
+        <p class="footnote">Searching Google…</p>
+      } @else {
+        <p class="footnote">Google has nothing new for “{{ typed() }}”.</p>
+      }
     }
   }
 </main>

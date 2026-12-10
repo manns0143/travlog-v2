@@ -77,6 +77,9 @@ export class TripAddPinPage implements OnInit {
       ]);
       this.trip.set(trip);
       this.stops.set(stops);
+      // Picked on the trip search screen: skip the search and go straight to the form
+      const pick = (history.state as { pick?: PlacePick } | null)?.pick;
+      if (pick) this.onPicked(pick);
     } catch (err) {
       this.loadError.set(apiErrorMessage(err));
     }

@@ -21,11 +21,11 @@ describe('trip search', () => {
     expect(fold('Phở Đà Nẵng')).toBe('pho da nang');
   });
 
-  it('lists every pin, newest first, when nothing is typed', () => {
+  it('lists every pin (newest first) and every stop when nothing is typed', () => {
     const older = pin({ id: 'older', createdAt: '2026-11-01T00:00:00.000Z' });
     const newer = pin({ id: 'newer', createdAt: '2026-11-05T00:00:00.000Z' });
     const result = searchTrip([makeStop({ id: 's1' })], [older, newer], '  ');
-    expect(result.stops).toEqual([]);
+    expect(result.stops.map((s) => s.id)).toEqual(['s1']);
     expect(result.pins.map((p) => p.id)).toEqual(['newer', 'older']);
   });
 
