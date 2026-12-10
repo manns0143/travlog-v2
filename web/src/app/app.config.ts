@@ -4,13 +4,14 @@ import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { routes } from './app.routes';
 import { authInterceptor } from './core/auth/auth.interceptor';
 import { provideServiceWorker } from '@angular/service-worker';
+import { offlineInterceptor } from './core/offline/offline.interceptor';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     // withComponentInputBinding: route params like :id arrive as component inputs
     provideRouter(routes, withComponentInputBinding()),
-    provideHttpClient(withFetch(), withInterceptors([authInterceptor])),
+    provideHttpClient(withFetch(), withInterceptors([offlineInterceptor, authInterceptor])),
     // Keeps the app's files on the phone; only in the built app, not `npm run dev:web`
     provideServiceWorker('ngsw-worker.js', {
       enabled: !isDevMode(),

@@ -7,7 +7,12 @@ import { AuthService } from './auth.service';
 /** Waits for the saved session to be restored, then asks Firebase directly. */
 async function isSignedIn(auth: AuthService): Promise<boolean> {
   await auth.ready;
-  return (await auth.idToken()) !== null;
+  try {
+    return (await auth.idToken()) !== null;
+  } catch {
+    // Offline with an expired token: Firebase can't refresh it, but still knows who you are
+    return auth.user() != null;
+  }
 }
 
 async function loadProfile(meService: MeService): Promise<Me> {

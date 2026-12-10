@@ -14,10 +14,11 @@ import { AppUpdateService } from './core/pwa/app-update.service';
 import { InstallService } from './core/pwa/install.service';
 import { PlaneSpinner } from './components/plane-spinner/plane-spinner';
 import { environment } from '../environments/environment';
+import { OfflineBanner } from './components/offline-banner/offline-banner';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, ToastHost, PlaneSpinner],
+  imports: [RouterOutlet, ToastHost, PlaneSpinner, OfflineBanner],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
