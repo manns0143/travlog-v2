@@ -18,6 +18,7 @@ const app = createApp({
   verifyToken,
   google: config.googleServerKey ? createGoogleApi(config.googleServerKey) : undefined,
   googleBrowserKey: config.googleBrowserKey,
+  rateLimits: { perMinute: 300, writesPerMinute: 60 },
 });
 
 // Open the port first so the host sees us as "up" quickly; /health says "degraded" until the DB connects.

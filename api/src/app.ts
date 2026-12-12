@@ -14,6 +14,7 @@ import { mapsRouter } from './routes/maps.routes.ts';
 import { meRouter } from './routes/me.routes.ts';
 import { placesRouter } from './routes/places.routes.ts';
 import { tripsRouter } from './routes/trips.routes.ts';
+import { rateLimit } from './middleware/rate-limit.ts';
 
 export interface AppOptions {
   allowedOrigins: string[];
@@ -23,6 +24,8 @@ export interface AppOptions {
   /** Google calls. Real in production, a fake in tests, absent = map features answer 503. */
   google?: GoogleApi;
   googleBrowserKey?: string;
+  /** Per-device request limits. Absent = off (most tests). */
+  rateLimits?: { perMinute: number; writesPerMinute: number; now?: () => number };
 }
 
 /** Builds the Express app without connecting to a DB or opening a port, so tests can use it directly. */
@@ -32,12 +35,33 @@ export function createApp({
   verifyToken,
   google,
   googleBrowserKey,
+  rateLimits,
 }: AppOptions): Express {
   const app = express();
 
   app.set('trust proxy', 1); // Render sits in front of us as a proxy
   app.use(helmet());
   app.use(cors({ origin: allowedOrigins }));
+  if (rateLimits) {
+    const notHealth = (req: Request) => !req.path.startsWith('/health');
+    const isWrite = (req: Request) => !['GET', 'HEAD', 'OPTIONS'].includes(req.method);
+    app.use(
+      rateLimit({
+        max: rateLimits.perMinute,
+        windowMs: 60_000,
+        applies: notHealth,
+        now: rateLimits.now,
+      }),
+    );
+    app.use(
+      rateLimit({
+        max: rateLimits.writesPerMinute,
+        windowMs: 60_000,
+        applies: (req) => notHealth(req) && isWrite(req),
+        now: rateLimits.now,
+      }),
+    );
+  }
   app.use(express.json({ limit: '100kb' }));
   app.use(
     pinoHttp({
