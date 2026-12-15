@@ -16,3 +16,5 @@ test-results/
 # system and logs
 .DS_Store
 *.log
+.eslintcache
+.eslintcache
