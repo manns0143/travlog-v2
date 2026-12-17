@@ -85,3 +85,35 @@ describe('PlaceInfoPage', () => {
     expect(el().querySelector('.more')).toBeNull(); // nothing left to load
   });
 });
+
+describe('PlaceInfoPage for a place Google knows little about', () => {
+  it('says what’s missing instead of looking broken', async () => {
+    const city: PlaceInfo = {
+      ...info,
+      rating: null,
+      ratingCount: 0,
+      openNow: null,
+      hours: [],
+      reviews: [],
+      photos: [],
+    };
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter(
+          [{ path: 'places/:placeId', component: PlaceInfoPage }],
+          withComponentInputBinding(),
+        ),
+        { provide: PlacesService, useValue: { info: async () => city, photoUrl: vi.fn() } },
+      ],
+    });
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/places/ChIJ_paris_1?name=Paris', PlaceInfoPage);
+    await vi.waitFor(() => {
+      harness.detectChanges();
+      const text = harness.routeNativeElement!.textContent ?? '';
+      expect(text).toContain('Timings not listed on Google.');
+      expect(text).toContain('No reviews on Google for this place.');
+      expect(text).toContain('No photos on Google for this place.');
+    });
+  });
+});

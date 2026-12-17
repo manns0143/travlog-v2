@@ -1,0 +1,100 @@
+@if (error()) {
+  <p class="state">{{ error() }}</p>
+} @else if (info(); as i) {
+  <p class="summary">
+    @if (i.rating !== null) {
+      <span class="stars" aria-hidden="true">{{ stars(i.rating) }}</span>
+      <strong>{{ i.rating }}</strong>
+      <span class="muted">({{ count.format(i.ratingCount) }} reviews)</span>
+    } @else {
+      <span class="muted">No Google rating yet</span>
+    }
+    @if (i.openNow === true) {
+      <span class="open">Open now</span>
+    } @else if (i.openNow === false) {
+      <span class="closed">Closed</span>
+    }
+  </p>
+
+  <p class="section-label">Photos</p>
+  @if (photos().length > 0) {
+    <div class="photos" role="list" aria-label="Photos">
+      @for (photo of photos(); track photo.ref.name) {
+        <figure class="photo" role="listitem">
+          @if (photo.url) {
+            <img [src]="photo.url" alt="" loading="lazy" referrerpolicy="no-referrer" />
+          } @else {
+            <div class="frame"></div>
+          }
+          @if (photo.ref.attributions[0]; as credit) {
+            <figcaption>
+              @if (credit.uri) {
+                <a [href]="credit.uri" target="_blank" rel="noopener">{{ credit.name }}</a>
+              } @else {
+                {{ credit.name }}
+              }
+            </figcaption>
+          }
+        </figure>
+      }
+    </div>
+    @if (morePhotos()) {
+      <button class="more" type="button" (click)="loadMorePhotos()" [disabled]="loadingPhotos()">
+        {{ loadingPhotos() ? 'Loading…' : 'Show more photos' }}
+      </button>
+    }
+  } @else {
+    <p class="empty-note">No photos on Google for this place.</p>
+  }
+
+  <p class="section-label">Hours</p>
+  @if (i.hours.length > 0) {
+    <div class="group">
+      @for (line of showAllHours() ? i.hours : i.hours.slice(0, 1); track line) {
+        <div class="row hours">{{ line }}</div>
+      }
+      @if (!showAllHours() && i.hours.length > 1) {
+        <div class="row">
+          <button class="row-button" type="button" (click)="showAllHours.set(true)">
+            Show all days
+          </button>
+        </div>
+      }
+    </div>
+  } @else {
+    <p class="empty-note">Timings not listed on Google.</p>
+  }
+
+  <p class="section-label">Reviews</p>
+  @if (i.reviews.length > 0) {
+    <div class="group">
+      @for (review of i.reviews; track $index) {
+        <article class="review">
+          <header>
+            @if (review.authorUri) {
+              <a [href]="review.authorUri" target="_blank" rel="noopener">{{ review.author }}</a>
+            } @else {
+              <strong>{{ review.author }}</strong>
+            }
+            <span class="muted">· {{ review.relativeTime }}</span>
+          </header>
+          <p class="review-stars" [attr.aria-label]="review.rating + ' stars'">
+            {{ stars(review.rating) }}
+          </p>
+          <p class="review-text">{{ review.text }}</p>
+        </article>
+      }
+    </div>
+  } @else {
+    <p class="empty-note">No reviews on Google for this place.</p>
+  }
+
+  @if (mapsLink() && i.googleMapsUri) {
+    <a class="button-primary as-link" [href]="i.googleMapsUri" target="_blank" rel="noopener">
+      Open in Google Maps
+    </a>
+  }
+  <p class="footnote credit">Reviews and photos from Google. Nothing here is saved by Travlog.</p>
+} @else {
+  <p class="state">Loading…</p>
+}

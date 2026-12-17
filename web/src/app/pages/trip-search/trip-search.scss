@@ -42,6 +42,25 @@
   text-decoration: none;
 }
 
+button.hit {
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  line-height: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+
+  &:disabled {
+    opacity: 0.6;
+  }
+}
+
 li + li .hit::before {
   content: '';
   position: absolute;

@@ -16,6 +16,17 @@
       </div>
     </div>
 
+    @if (showInfo()) {
+      <tl-place-details [placeId]="p.place.placeId" [mapsLink]="false" />
+    } @else {
+      <div class="group">
+        <button class="row info-row" type="button" (click)="showInfo.set(true)">
+          <span>Show photos, reviews and hours</span>
+          <span class="chevron">›</span>
+        </button>
+      </div>
+    }
+
     <p class="section-label">Name</p>
     <div class="group">
       <label class="row">

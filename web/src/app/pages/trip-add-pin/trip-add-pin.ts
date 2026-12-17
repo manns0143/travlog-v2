@@ -17,10 +17,11 @@ import { guessKind } from '../../core/place-kind';
 import { PinsService } from '../../core/pins.service';
 import { ToastService } from '../../core/toast.service';
 import { TripsService } from '../../core/trips.service';
+import { PlaceDetails } from '../../components/place-details/place-details';
 
 @Component({
   selector: 'tl-trip-add-pin',
-  imports: [RouterLink, PlaceSearch],
+  imports: [RouterLink, PlaceSearch, PlaceDetails],
   templateUrl: './trip-add-pin.html',
   styleUrl: './trip-add-pin.scss',
 })
@@ -49,6 +50,9 @@ export class TripAddPinPage implements OnInit {
   protected readonly note = signal('');
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
+
+  /** Photos, reviews and hours: only loaded when asked for (they use a small daily allowance) */
+  protected readonly showInfo = signal(false);
 
   protected readonly destinationName = computed(() => {
     const t = this.trip();
@@ -86,6 +90,7 @@ export class TripAddPinPage implements OnInit {
   }
 
   protected onPicked(pick: PlacePick): void {
+    this.showInfo.set(false);
     this.picked.set(pick);
     this.name.set(pick.suggestion.name.slice(0, 80));
     const kind = guessKind([...pick.suggestion.types, ...pick.place.types]);

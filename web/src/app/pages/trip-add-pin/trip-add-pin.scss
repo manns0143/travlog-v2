@@ -46,3 +46,21 @@
   resize: vertical;
   outline: none;
 }
+
+.info-row {
+  width: 100%;
+  border: 0;
+  background: none;
+  color: var(--tl-accent);
+  font: inherit;
+  font-size: 17px;
+  text-align: left;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+
+  .chevron {
+    margin-left: auto;
+    color: var(--tl-muted);
+  }
+}
