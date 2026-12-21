@@ -61,6 +61,18 @@ button.hit {
   }
 }
 
+.g-plus {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--tl-accent);
+  color: #fff;
+  font-size: 13px;
+}
+
 li + li .hit::before {
   content: '';
   position: absolute;
@@ -102,14 +114,6 @@ li + li .hit::before {
 .empty {
   padding: 16px;
   color: var(--tl-muted);
-}
-
-.google {
-  display: block;
-  margin: 20px 0 8px;
-  color: var(--tl-accent);
-  font-size: 15px;
-  text-decoration: none;
 }
 
 .more-button {

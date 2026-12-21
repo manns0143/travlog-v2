@@ -27,8 +27,6 @@ import { PlaceDetails } from '../../components/place-details/place-details';
 })
 export class TripAddPinPage implements OnInit {
   readonly id = input.required<string>();
-  /** From ?q= (the trip search screen) */
-  readonly q = input<string | undefined>();
 
   private readonly trips = inject(TripsService);
   private readonly itinerary = inject(ItineraryService);
