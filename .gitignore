@@ -18,3 +18,5 @@ test-results/
 *.log
 .eslintcache
 .eslintcache
+web/playwright-report/
+web/test-results/

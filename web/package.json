@@ -7,7 +7,8 @@
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test --watch=false",
-    "typecheck": "tsc -p tsconfig.app.json --noEmit"
+    "typecheck": "tsc -p tsconfig.app.json --noEmit",
+    "e2e": "playwright test"
   },
   "private": true,
   "packageManager": "npm@11.20.0",
@@ -31,6 +32,7 @@
     "@angular/build": "^22.3.0",
     "@angular/cli": "^22.3.0",
     "@angular/compiler-cli": "^22.3.0",
+    "@playwright/test": "^1.66.1",
     "@types/d3-geo": "^3.1.1",
     "@types/google.maps": "^3.67.0",
     "@types/topojson-client": "^3.1.5",

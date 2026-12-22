@@ -18,7 +18,8 @@
     "lint": "eslint . --cache",
     "lint:fix": "eslint . --cache --fix",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "e2e": "npm run e2e -w web"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
