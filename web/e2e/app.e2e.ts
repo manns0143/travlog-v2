@@ -8,7 +8,12 @@ async function signedIn(page: Page, role: Role = 'owner'): Promise<World> {
   await page.addInitScript(() => {
     localStorage.setItem(
       'travlog.e2eUser',
-      JSON.stringify({ uid: 'e2e-owner', name: 'Test Owner', email: 'owner@example.com', photoUrl: null }),
+      JSON.stringify({
+        uid: 'e2e-owner',
+        name: 'Test Owner',
+        email: 'owner@example.com',
+        photoUrl: null,
+      }),
     );
   });
   return world;
@@ -40,7 +45,9 @@ test('adds and ticks a note line', async ({ page }) => {
 
   await page.getByRole('button', { name: 'Tick Passport' }).click();
   await expect(page.getByRole('button', { name: 'Untick Passport' })).toBeVisible();
-  await expect.poll(() => world.notes[0]!.items.find((i) => i.text === 'Passport')?.done).toBe(true);
+  await expect
+    .poll(() => world.notes[0]!.items.find((i) => i.text === 'Passport')?.done)
+    .toBe(true);
   expect(world.notes[0]!.items.map((i) => i.text)).toContain('Sunscreen');
 });
 

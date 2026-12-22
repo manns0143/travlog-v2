@@ -5,7 +5,14 @@ const TODAY = new Date().toISOString().slice(0, 10);
 const addDays = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
 
 export function makeWorld(role: Role = 'owner') {
-  const me = { id: 'u1', email: 'owner@example.com', name: 'Test Owner', photoUrl: null, homeCountry: 'IN', createdAt: '2026-01-01T00:00:00.000Z' };
+  const me = {
+    id: 'u1',
+    email: 'owner@example.com',
+    name: 'Test Owner',
+    photoUrl: null,
+    homeCountry: 'IN',
+    createdAt: '2026-01-01T00:00:00.000Z',
+  };
   const trip = {
     id: 't1',
     name: 'Vietnam',
@@ -15,7 +22,15 @@ export function makeWorld(role: Role = 'owner') {
     startDate: addDays(30),
     endDate: addDays(36),
     myRole: role,
-    members: [{ userId: 'u1', name: 'Test Owner', photoUrl: null, role, joinedAt: '2026-01-01T00:00:00.000Z' }],
+    members: [
+      {
+        userId: 'u1',
+        name: 'Test Owner',
+        photoUrl: null,
+        role,
+        joinedAt: '2026-01-01T00:00:00.000Z',
+      },
+    ],
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-01T00:00:00.000Z',
   };
@@ -43,7 +58,10 @@ export function makeWorld(role: Role = 'owner') {
     down: false,
     me,
     trip,
-    stops: [stop('s1', 'Old Quarter Hotel', 0, 21.034, 105.85), stop('s2', 'Temple of Literature', 1, 21.0293, 105.8355)],
+    stops: [
+      stop('s1', 'Old Quarter Hotel', 0, 21.034, 105.85),
+      stop('s2', 'Temple of Literature', 1, 21.0293, 105.8355),
+    ],
     pins: [
       {
         id: 'p1',
@@ -64,7 +82,15 @@ export function makeWorld(role: Role = 'owner') {
         id: 'n1',
         tripId: 't1',
         title: 'Packing',
-        items: [{ id: 'i1', text: 'Passport', done: false, createdBy: 'u1', createdAt: '2026-01-03T00:00:00.000Z' }],
+        items: [
+          {
+            id: 'i1',
+            text: 'Passport',
+            done: false,
+            createdBy: 'u1',
+            createdAt: '2026-01-03T00:00:00.000Z',
+          },
+        ],
         createdBy: 'u1',
         createdAt: '2026-01-03T00:00:00.000Z',
         updatedAt: '2026-01-03T00:00:00.000Z',

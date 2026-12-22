@@ -21,7 +21,12 @@ export function createFakeAuthBackend(): AuthBackend {
       return () => listeners.delete(callback);
     },
     async signInWithGoogle() {
-      const user: AuthUser = { uid: 'e2e-owner', name: 'Test Owner', email: 'owner@example.com', photoUrl: null };
+      const user: AuthUser = {
+        uid: 'e2e-owner',
+        name: 'Test Owner',
+        email: 'owner@example.com',
+        photoUrl: null,
+      };
       localStorage.setItem(KEY, JSON.stringify(user));
       emit();
     },

@@ -25,7 +25,13 @@ function json(route: Route, data: unknown, status = 200) {
   return route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(data) });
 }
 
-async function answer(route: Route, w: World, method: string, path: string, body: Record<string, unknown> | null) {
+async function answer(
+  route: Route,
+  w: World,
+  method: string,
+  path: string,
+  body: Record<string, unknown> | null,
+) {
   const summary = { ...w.trip, memberCount: w.trip.members.length };
   const note = (id: string) => w.notes.find((n) => n.id === id);
   let m: RegExpExecArray | null;
@@ -42,7 +48,13 @@ async function answer(route: Route, w: World, method: string, path: string, body
 
   if ((m = /^\/trips\/t1\/notes\/([^/]+)\/items$/.exec(path)) && method === 'POST') {
     const n = note(m[1]!)!;
-    n.items.push({ id: `i${n.items.length + 1}`, text: String(body?.['text']), done: false, createdBy: 'u1', createdAt: new Date().toISOString() });
+    n.items.push({
+      id: `i${n.items.length + 1}`,
+      text: String(body?.['text']),
+      done: false,
+      createdBy: 'u1',
+      createdAt: new Date().toISOString(),
+    });
     return json(route, n);
   }
   if ((m = /^\/trips\/t1\/notes\/([^/]+)\/items\/([^/]+)$/.exec(path)) && method === 'PATCH') {
@@ -52,7 +64,14 @@ async function answer(route: Route, w: World, method: string, path: string, body
   }
 
   if (path === '/places/autocomplete') {
-    return json(route, [{ placeId: 'ChIJ_banh_mi_25', name: 'Banh Mi 25', secondary: 'Hang Ca, Hanoi', types: ['restaurant'] }]);
+    return json(route, [
+      {
+        placeId: 'ChIJ_banh_mi_25',
+        name: 'Banh Mi 25',
+        secondary: 'Hang Ca, Hanoi',
+        types: ['restaurant'],
+      },
+    ]);
   }
 
   return json(route, { error: 'not_found' }, 404);
