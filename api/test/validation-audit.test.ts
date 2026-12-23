@@ -69,7 +69,7 @@ describe('validation audit', () => {
       { name: { $ne: null } },
       { name: ['a', 'b'] },
       { destination: { $regex: '.*' } },
-      { location: { lat: 'north', lng: 1e999 } },
+      { location: { lat: 'north', lng: 999 } },
       { date: { $gt: '2026-01-01' } },
       { text: 'x'.repeat(10_000) },
     ];
@@ -86,8 +86,8 @@ describe('validation audit', () => {
     const failures: string[] = [];
     for (const body of JUNK) {
       for (const [method, url] of targets) {
-        const res = await request(app)
-          [method](url)
+        const call = request(app)[method](url);
+        const res = await call
           .set(as('alice'))
           .set('Content-Type', 'application/json')
           .send(JSON.stringify(body));

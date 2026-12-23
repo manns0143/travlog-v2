@@ -1,7 +1,5 @@
 import { InjectionToken } from '@angular/core';
-import { createFirebaseAuthBackend } from './firebase-auth-backend';
-import { environment } from '../../../environments/environment';
-import { createFakeAuthBackend } from './fake-auth-backend';
+import { createAuthBackend } from './auth-backend-choice';
 
 /** The signed-in person, as the app sees them. */
 export interface AuthUser {
@@ -23,5 +21,5 @@ export interface AuthBackend {
 
 export const AUTH_BACKEND = new InjectionToken<AuthBackend>('AUTH_BACKEND', {
   providedIn: 'root',
-  factory: () => (environment.fakeAuth ? createFakeAuthBackend() : createFirebaseAuthBackend()),
+  factory: createAuthBackend,
 });
