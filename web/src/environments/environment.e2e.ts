@@ -4,5 +4,6 @@ import { firebaseConfig } from './firebase.config';
 export const environment = {
   apiUrl: 'http://localhost:4300/e2e-api',
   fakeAuth: true,
+  sentryDsn: '',
   firebase: firebaseConfig,
 };

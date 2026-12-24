@@ -15,6 +15,8 @@ import { meRouter } from './routes/me.routes.ts';
 import { placesRouter } from './routes/places.routes.ts';
 import { tripsRouter } from './routes/trips.routes.ts';
 import { rateLimit } from './middleware/rate-limit.ts';
+import { randomUUID } from 'node:crypto';
+import { reportError } from './sentry.ts';
 
 export interface AppOptions {
   allowedOrigins: string[];
@@ -41,7 +43,21 @@ export function createApp({
 
   app.set('trust proxy', 1); // Render sits in front of us as a proxy
   app.use(helmet());
-  app.use(cors({ origin: allowedOrigins }));
+  app.use(cors({ origin: allowedOrigins, exposedHeaders: ['X-Request-Id', 'Retry-After'] }));
+  app.use(
+    pinoHttp({
+      logger,
+      autoLogging: { ignore: (req) => req.url === '/health' },
+      // Reuse the caller's id if it looks sane (e.g. from a proxy), else make one
+      genReqId: (req, res) => {
+        const incoming = req.headers['x-request-id'];
+        const id =
+          typeof incoming === 'string' && /^[\w-]{8,64}$/.test(incoming) ? incoming : randomUUID();
+        res.setHeader('X-Request-Id', id);
+        return id;
+      },
+    }),
+  );
   if (rateLimits) {
     const notHealth = (req: Request) => !req.path.startsWith('/health');
     const isWrite = (req: Request) => !['GET', 'HEAD', 'OPTIONS'].includes(req.method);
@@ -63,12 +79,6 @@ export function createApp({
     );
   }
   app.use(express.json({ limit: '100kb' }));
-  app.use(
-    pinoHttp({
-      logger,
-      autoLogging: { ignore: (req) => req.url === '/health' },
-    }),
-  );
 
   app.use('/health', healthRouter(version));
   app.use('/me', meRouter(verifyToken));
@@ -105,7 +115,8 @@ export function createApp({
     }
 
     req.log.error({ err }, 'unhandled error');
-    res.status(500).json({ error: 'internal' });
+    reportError(err, String(req.id)); // Task 2 (error tracking)
+    res.status(500).json({ error: 'internal', requestId: String(req.id) });
   });
 
   return app;

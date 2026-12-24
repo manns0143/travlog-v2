@@ -20,6 +20,7 @@
     "@angular/platform-browser": "^22.3.0",
     "@angular/router": "^22.3.0",
     "@angular/service-worker": "^22.3.0",
+    "@sentry/browser": "^11.29.0",
     "@travlog/shared": "*",
     "d3-geo": "^3.1.2",
     "firebase": "^13.4.0",

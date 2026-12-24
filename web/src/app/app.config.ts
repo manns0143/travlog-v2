@@ -1,4 +1,9 @@
-import { ApplicationConfig, isDevMode, provideBrowserGlobalErrorListeners } from '@angular/core';
+import {
+  ApplicationConfig,
+  isDevMode,
+  provideBrowserGlobalErrorListeners,
+  ErrorHandler,
+} from '@angular/core';
 import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { routes } from './app.routes';
@@ -6,6 +11,7 @@ import { authInterceptor } from './core/auth/auth.interceptor';
 import { provideServiceWorker } from '@angular/service-worker';
 import { offlineInterceptor } from './core/offline/offline.interceptor';
 import { outboxInterceptor } from './core/offline/outbox.interceptor';
+import { SentryErrorHandler } from './core/sentry-error-handler';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -21,5 +27,6 @@ export const appConfig: ApplicationConfig = {
       enabled: !isDevMode(),
       registrationStrategy: 'registerWhenStable:30000',
     }),
+    { provide: ErrorHandler, useClass: SentryErrorHandler },
   ],
 };

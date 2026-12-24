@@ -5,11 +5,13 @@ import { createApp } from './app.ts';
 import { createFirebaseVerifier } from './auth/firebase-verifier.ts';
 import { createGoogleApi } from './google/google-http.ts';
 import { attachLiveSync } from './live/live-sync.ts';
+import { initSentry, reportError } from './sentry.ts';
 
 if (!config.googleServerKey || !config.googleBrowserKey) {
   logger.warn('Google keys not set: map features will answer 503');
 }
 
+initSentry(process.env.SENTRY_DSN, config.version);
 const verifyToken = createFirebaseVerifier(config.firebaseProjectId);
 
 const app = createApp({
@@ -43,3 +45,7 @@ async function shutdown(signal: string): Promise<void> {
 
 process.on('SIGTERM', () => void shutdown('SIGTERM'));
 process.on('SIGINT', () => void shutdown('SIGINT'));
+process.on('unhandledRejection', (err) => {
+  logger.error({ err }, 'unhandled rejection');
+  reportError(err);
+});
